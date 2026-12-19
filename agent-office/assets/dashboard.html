@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111110">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Agent Office</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--sunk:#efeee9;--ink:#1b1b19;--ink2:#55534d;--muted:#8a877f;--line:#e4e2db;--acc:#3b6fe0;--acc-ink:#fff;--ok:#1f8a4c;--warn:#b26a00;--bad:#c73636;--listen:#7a4fd6;--r:12px;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+:root[data-theme=dark]{--bg:#111110;--panel:#1a1a18;--sunk:#141413;--ink:#ecebe6;--ink2:#b8b5ad;--muted:#8a877f;--line:#2a2926;--acc:#6f97ff;--acc-ink:#0d1220;--ok:#4cc27e;--warn:#e3a64a;--bad:#f07070;--listen:#a98bff;--shadow:none;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111110;--panel:#1a1a18;--sunk:#141413;--ink:#ecebe6;--ink2:#b8b5ad;--muted:#8a877f;--line:#2a2926;--acc:#6f97ff;--acc-ink:#0d1220;--ok:#4cc27e;--warn:#e3a64a;--bad:#f07070;--listen:#a98bff;--shadow:none;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-size:15px;margin:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}.live.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.sub{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tab{border:0;background:transparent;padding:7px 12px;border-radius:9px;color:var(--ink2);cursor:pointer;position:relative;font-weight:550}
+.tab.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);outline:1px solid var(--line)}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;margin-left:6px}
+.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:9px;height:34px;min-width:34px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:550}
+.iconbtn.danger{color:var(--bad)}.iconbtn.ok{color:var(--ok)}
+main{max-width:1440px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px}
+@media (max-width:1050px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;min-width:0}
+.card+.card{margin-top:16px}
+.h{display:flex;align-items:center;gap:8px;margin:0 0 10px}.h h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:650}.h .sp{flex:1}
+.empty{color:var(--muted);padding:6px 0;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--ink2);font-size:12px;white-space:nowrap;border:1px solid var(--line)}
+.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}.chip.bad{color:var(--bad)}.chip.acc{color:var(--acc)}.chip.listen{color:var(--listen)}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:550;min-height:36px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.btn.d{color:var(--bad)}.btn.s{min-height:30px;padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.5}
+input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);background:var(--sunk);border-radius:9px;padding:8px 10px;min-height:38px}
+textarea.f{min-height:70px;resize:vertical}
+label.l{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>select.f{flex:1;width:auto;min-width:140px}
+.need{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--sunk);border-radius:10px;padding:10px 12px;margin-top:10px}
+.need.q{border-left-color:var(--acc)}.need.n{border-left-color:var(--muted)}
+.need .t{font-weight:600;margin:4px 0}
+.need .act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.need .act input{flex:1;min-width:140px}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ag{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--sunk);display:flex;flex-direction:column;gap:6px;min-width:0}
+.ag .top2{display:flex;align-items:center;gap:8px}
+.av{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none;position:relative}
+.av i{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--sunk);background:var(--muted)}
+.av i.active{background:var(--ok)}.av i.listening{background:var(--listen)}.av i.stale{background:var(--warn)}.av i.paused{background:var(--bad)}
+.ag .nm{font-weight:650}.ag .tk{font-size:13px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ag .acts{display:flex;gap:6px;margin-top:2px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.col{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-height:120px;scroll-snap-align:start}
+.col h3{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
+.tc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;transition:transform .08s,border-color .15s}
+.tc:hover{border-color:var(--acc)}.tc:active{transform:scale(.99)}
+.tc.orphan{border-color:var(--warn)}.tc .ti{font-weight:600;margin:4px 0 6px}
+.tc .meta{display:flex;gap:4px;flex-wrap:wrap}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--acc)}
+.feed .it{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.feed .it:first-child{border-top:0}
+.feed .when{color:var(--muted);font-family:var(--mono);font-size:11px;min-width:34px;padding-top:2px}
+.msg{padding:9px 0;border-top:1px solid var(--line)}.msg:first-child{border-top:0}
+.msg .mh{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.msg .mb{margin-top:3px;white-space:pre-wrap;word-break:break-word}
+.compose{display:grid;grid-template-columns:140px 1fr;gap:8px}.compose .wide{grid-column:1/-1}
+@media (max-width:600px){.compose{grid-template-columns:1fr}}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.toolbar input{flex:1;min-width:160px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}.sheet-bg.on{display:block}
+.sheet{position:fixed;z-index:41;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden}
+.sheet.on{display:flex}
+@media (min-width:801px){.sheet{top:0;right:0;bottom:0;width:min(640px,94vw);border-radius:16px 0 0 16px}}
+@media (max-width:800px){.sheet{left:0;right:0;bottom:0;max-height:92vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+.sheet .sh{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}.sheet .sh h3{margin:0;font-size:16px;flex:1;min-width:0}
+.sheet .sb{overflow:auto;padding:14px 16px 24px}
+.kv{margin:8px 0}.kv b{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.steps div{padding:3px 0}.sec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+pre.diff{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;max-height:420px;font:12px/1.45 var(--mono);margin:0}
+pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(--acc)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{border:0;background:var(--panel);padding:6px 10px;cursor:pointer}.seg button.on{background:var(--acc);color:var(--acc-ink)}
+.grant{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.grant:first-child{border-top:0}.grant .gt{flex:1}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;border:0;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--ok)}.sw.on::after{left:21px}
+.qr{background:#fff;padding:10px;border-radius:12px;width:220px;max-width:70vw}.qr svg{display:block;width:100%;height:auto}
+.banner{background:color-mix(in srgb,var(--bad) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--ink);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}.toast.on{opacity:.96}
+.nav{display:none}
+@media (max-width:800px){
+  .chatgrid>:last-child{order:-1}
+  .iconbtn .lbl{display:none}
+  .tabs{display:none}
+  .nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .nav button{flex:1;border:0;background:transparent;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);position:relative}
+  .nav button.on{color:var(--acc)}.nav svg{width:22px;height:22px}
+  .nav .badge{position:absolute;top:0;left:calc(50% + 6px);margin:0}
+  main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+  .board{grid-template-columns:repeat(5,86vw)}
+  .top .sub{display:none}
+}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="live" id="live"></span><div style="min-width:0"><h1 id="title">Agent Office</h1><div class="sub" id="sub">connecting…</div></div></div>
+  <nav class="tabs" id="tabs"></nav>
+  <button class="iconbtn" id="pauseBtn" title="Pause or resume all agents"></button>
+  <button class="iconbtn" id="newBtn" title="New task"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New task</span></button>
+</header>
+<main>
+  <div id="pausedBanner"></div>
+  <section class="view" data-v="home">
+    <div class="grid">
+      <div>
+        <div class="card"><div class="h"><h2>Needs you</h2><span class="sp"></span><span class="chip" id="needCount"></span></div><div id="needs"></div></div>
+        <div class="card"><div class="h"><h2>Agents</h2><span class="sp"></span><button class="btn s" data-go="control">Roster</button></div><div class="agents" id="agents"></div></div>
+      </div>
+      <div>
+        <div class="card"><div class="h"><h2>In progress</h2></div><div id="doingList"></div></div>
+        <div class="card"><div class="h"><h2>Recent activity</h2></div><div class="feed" id="actMini"></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" data-v="board">
+    <div class="toolbar"><input class="f" id="q" placeholder="Filter tasks by text, agent or area"><select class="f" id="qa" style="max-width:180px"><option value="">All agents</option></select></div>
+    <div class="board" id="board"></div>
+  </section>
+  <section class="view" data-v="chat">
+    <div class="grid chatgrid">
+      <div class="card"><div class="h"><h2>Messages</h2><span class="sp"></span><select class="f" id="mf" style="max-width:180px"><option value="">Everything</option><option value="human">With me</option></select></div><div id="msgs"></div></div>
+      <div class="card"><div class="h"><h2>Send</h2></div>
+        <div class="compose">
+          <select class="f" id="mto"></select>
+          <div class="seg" id="mprio"><button data-p="urgent" class="on">Urgent</button><button data-p="normal">Normal</button><button data-p="fyi">FYI</button></div>
+          <textarea class="f wide" id="mbody" placeholder="Message. Agents see it right away (Claude Code) or at their next command; listening agents within seconds."></textarea>
+          <label class="row wide muted" style="font-size:13px"><input type="checkbox" id="mack"> Ask for an acknowledgement</label>
+          <button class="btn p wide" id="msend">Send</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="view" data-v="activity">
+    <div class="grid">
+      <div class="card"><div class="h"><h2>Activity</h2></div><div class="feed" id="activity"></div></div>
+      <div>
+        <div class="card"><div class="h"><h2>Decisions</h2></div><div class="feed" id="decisions"></div></div>
+        <div class="card"><div class="h"><h2>Context shelf</h2></div><div class="feed" id="context"></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" data-v="control">
+    <div class="grid">
+      <div>
+        <div class="card"><div class="h"><h2>Manager authority</h2><span class="sp"></span><span class="chip" id="mgrName"></span></div>
+          <div class="muted" style="font-size:13px;margin-bottom:6px">Off = you decide. On = the manager may decide it for you (logged, and you can override). Never its own requests.</div>
+          <div class="row" style="margin:6px 0 4px"><span class="muted" style="font-size:13px">Grant for</span><select class="f" id="gfor" style="max-width:150px"><option value="1h">1 hour</option><option value="8h" selected>8 hours</option><option value="24h">24 hours</option><option value="">until revoked</option></select></div>
+          <div id="grants"></div><div class="muted" id="never" style="font-size:12px;margin-top:8px"></div>
+        </div>
+        <div class="card"><div class="h"><h2>Roster</h2></div><div id="roster"></div></div>
+      </div>
+      <div>
+        <div class="card" id="phoneCard"><div class="h"><h2>Phone</h2></div><div id="phone"></div></div>
+        <div class="card"><div class="h"><h2>Appearance</h2></div><div class="seg" id="theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+          <div class="row" style="margin-top:12px"><label class="row muted" style="font-size:13px"><input type="checkbox" id="snd"> Sound and vibration for new requests</label></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<nav class="nav" id="nav"></nav>
+<div class="sheet-bg" id="sheetBg"></div>
+<aside class="sheet" id="sheet"><div class="sh"><h3 id="sheetTitle"></h3><button class="iconbtn" id="sheetClose">✕</button></div><div class="sb" id="sheetBody"></div></aside>
+<div class="toast" id="toast"></div>
+<script id="boot"></script>
+<script>
+const TOKEN = '__OFFICE_TOKEN__';
+const STATIC = !!window.__OFFICE_STATE__;
+let S = window.__OFFICE_STATE__ || null, view = 'home', openTask = null, prio = 'urgent', lastNeeds = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ago = (iso) => { if (!iso) return '—'; const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000)); if (s < 60) return s + 's'; const m = Math.round(s / 60); if (m < 60) return m + 'm'; const h = Math.round(m / 60); return h < 48 ? h + 'h' : Math.round(h / 24) + 'd'; };
+const store = { get: (k, d) => { try { const v = localStorage.getItem('ao:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('ao:' + k, JSON.stringify(v)); } catch {} } };
+const HUES = [210, 265, 150, 25, 330, 190, 45, 290, 120, 0];
+const colorOf = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${HUES[h % HUES.length]} 55% 48%)`; };
+const initials = (id) => String(id).replace(/-(\d+)$/, '$1').slice(0, 2).toUpperCase();
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+async function act(kind, body) {
+  if (STATIC) return toast('Static snapshot: start office serve to act.');
+  try { const r = await fetch('/api/act/' + kind, { method: 'POST', headers: { 'content-type': 'application/json', 'x-office-token': TOKEN, 'x-requested-with': 'agent-office' }, body: JSON.stringify(body || {}) }); const j = await r.json(); toast(j.result || j.error || 'done'); return r.ok; }
+  catch (e) { toast('Failed: ' + e.message); return false; }
+}
+async function get(path) { const r = await fetch(path, { headers: { 'x-requested-with': 'agent-office' } }); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+const ICON = { home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', control: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>' };
+const VIEWS = [['home', 'Home'], ['board', 'Board'], ['chat', 'Messages'], ['activity', 'Activity'], ['control', 'Control']];
+function nav() {
+  const badge = (k) => k === 'home' && S && S.queue.length ? `<span class="badge">${S.queue.length}</span>` : '';
+  $('tabs').innerHTML = VIEWS.map(([k, l]) => `<button class="tab ${view === k ? 'on' : ''}" data-go="${k}">${l}${badge(k)}</button>`).join('');
+  $('nav').innerHTML = VIEWS.map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-go="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}${badge(k)}</button>`).join('');
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.dataset.v === view));
+}
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { view = g.dataset.go; store.set('view', view); nav(); render(); window.scrollTo(0, 0); } });
+function agentStatus(a) { return a.paused ? 'paused' : a.listening ? 'listening' : a.never ? 'offline' : a.status; }
+function statusChip(a) { const st = agentStatus(a); const cls = { active: 'ok', listening: 'listen', stale: 'warn', paused: 'bad', offline: '' }[st]; return `<span class="chip ${cls}">${st === 'offline' && a.never ? 'never joined' : st}${st !== 'offline' || !a.never ? ' · ' + ago(a.lastHeartbeat) : ''}</span>`; }
+function avatar(id, st) { return `<span class="av" style="background:${colorOf(id)}">${esc(initials(id))}<i class="${st}"></i></span>`; }
+function render() {
+  if (!S) return;
+  const c = S.counts;
+  document.title = (S.queue.length ? `(${S.queue.length}) ` : '') + `Agent Office · ${S.project}`;
+  $('title').textContent = S.project;
+  $('sub').textContent = `${STATIC ? 'snapshot' : 'live'} · ${c.doing} doing · ${c.review} review · ${c.todo} todo · ${c.done} done`;
+  const paused = S.control && S.control.paused;
+  $('pauseBtn').innerHTML = paused ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span class="lbl">Resume all</span>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg><span class="lbl">Pause all</span>'; $('pauseBtn').className = 'iconbtn ' + (paused ? 'ok' : 'danger');
+  $('pausedBanner').innerHTML = paused ? `<div class="banner"><b>Office paused</b><span class="muted">${esc(S.control.pauseReason || '')}</span><span style="flex:1"></span><button class="btn s" onclick="act('unpause',{})">Resume</button></div>` : '';
+  nav();
+  // needs you
+  const needs = S.queue.map((q) => {
+    const kind = q.type === 'approval' ? '' : q.type === 'question' ? 'q' : 'n';
+    const label = q.type === 'approval' ? `Approve ${esc(q.action)}` : q.type === 'question' ? 'Question' : q.type === 'review' ? 'Review' : 'Note';
+    let a = '';
+    if (!STATIC) {
+      if (q.type === 'approval') a = `<div class="act"><input class="f" id="n-${q.id}" placeholder="Note (optional)"><button class="btn p" onclick="act('approve',{id:'${q.id}',note:$('n-${q.id}').value})">Approve</button><button class="btn d" onclick="if(confirm('Deny ${q.id}?'))act('deny',{id:'${q.id}',note:$('n-${q.id}').value})">Deny</button></div>`;
+      else if (q.type === 'question') a = `<div class="act"><input class="f" id="a-${q.id}" placeholder="Your answer"><button class="btn p" onclick="const v=$('a-${q.id}').value.trim();if(!v)return toast('Write an answer');act('answer',{id:'${q.id}',text:v})">Answer</button></div>`;
+      else if (q.type === 'review' && q.task) a = `<div class="act"><button class="btn p" onclick="openSheet('${q.task}')">Open review</button><button class="btn" onclick="act('close',{id:'${q.id}'})">Dismiss</button></div>`;
+      else a = `<div class="act">${q.task ? `<button class="btn" onclick="openSheet('${q.task}')">Open ${q.task}</button>` : ''}<button class="btn" onclick="act('close',{id:'${q.id}'})">Dismiss</button></div>`;
+    }
+    return `<div class="need ${kind}"><div class="row"><span class="chip ${kind === 'q' ? 'acc' : kind ? '' : 'warn'}">${label}</span><span class="mono muted">${q.id}</span>${q.delegated ? '<span class="chip listen">manager may decide</span>' : ''}<span class="muted" style="font-size:12px">${esc(q.from)}${q.task ? ' · ' + esc(q.task) : ''} · ${ago(q.at)}</span></div><div class="t">${esc(q.text || q.detail || '')}</div>${a}</div>`;
+  });
+  if (S.unowned.length) needs.push(`<div class="need n"><div class="row"><span class="chip">Unowned changes</span><span class="muted" style="font-size:12px">no task owns these; usually your own edits</span></div><div class="mono" style="margin-top:6px">${esc(S.unowned.slice(0, 10).join(', '))}${S.unowned.length > 10 ? ' …' : ''}</div></div>`);
+  const keep = {}; document.querySelectorAll('#needs input').forEach((i) => { if (i.value) keep[i.id] = i.value; }); const foc = document.activeElement && document.activeElement.id;
+  $('needs').innerHTML = needs.join('') || '<div class="empty">Nothing waiting on you.</div>';
+  for (const [k, v] of Object.entries(keep)) if ($(k)) $(k).value = v; if (foc && $(foc) && foc.match(/^(n|a)-/)) $(foc).focus();
+  $('needCount').textContent = S.queue.length + ' open';
+  if (lastNeeds !== null && S.queue.length > lastNeeds && store.get('snd', false)) { try { navigator.vibrate && navigator.vibrate(120); const ac = new AudioContext(); const o = ac.createOscillator(); o.frequency.value = 880; o.connect(ac.destination); o.start(); setTimeout(() => o.stop(), 120); } catch {} }
+  lastNeeds = S.queue.length;
+  // agents
+  const ordered = []; const subsOf = (pid) => S.agents.filter((x) => x.parent === pid);
+  for (const a of S.agents.filter((x) => !x.parent)) { ordered.push(a); ordered.push(...subsOf(a.id)); }
+  for (const a of S.agents.filter((x) => x.parent && !S.agents.some((y) => y.id === x.parent))) ordered.push(a);
+  $('agents').innerHTML = ordered.filter((a) => !a.parent || a.status !== 'offline' || a.task).map((a) => { const st = agentStatus(a); return `<div class="ag"><div class="top2">${avatar(a.id, st)}<div style="min-width:0;flex:1"><div class="nm">${esc(a.id)}${a.manager ? ' <span class="chip acc">manager</span>' : ''}${a.parent ? ` <span class="chip">${a.role === 'review' ? 'reviewer' : 'subagent'} of ${esc(a.parent)}</span>` : ''}</div><div class="muted" style="font-size:12px">${esc(a.tool || '')}${a.queued ? ' · ' + a.queued + ' queued' : ''}${a.wakeable ? ' · wakes on new work' : ''}</div></div>${statusChip(a)}</div>
+    <div class="tk">${a.task ? `<a href="#" onclick="openSheet('${a.task.id}');return false" class="mono">${esc(a.task.id)}</a> ${esc(a.task.title)}${a.task.next ? `<div class="muted" style="font-size:12px">next: ${esc(a.task.next)}</div>` : ''}` : '<span class="muted">No task</span>'}</div>
+    ${a.lastFile ? `<div class="mono muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.lastFile)} · ${ago(a.lastFileAt)}</div>` : ''}
+    ${STATIC ? '' : `<div class="acts"><button class="btn s" onclick="msgTo('${a.id}')">Message</button>${a.paused ? `<button class="btn s" onclick="act('unpause',{agent:'${a.id}'})">Resume</button>` : `<button class="btn s d" onclick="act('pause',{agent:'${a.id}',reason:prompt('Reason (optional)')||''})">Pause</button>`}<button class="btn s" onclick="act('listen',{agent:'${a.id}',on:${!a.listening}})">${a.listening ? 'Stop listening' : 'Keep listening'}</button></div>`}</div>`; }).join('') || '<div class="empty">No agents yet.</div>';
+  // in progress mini
+  const doing = S.tasks.filter((t) => t.status === 'doing' || t.status === 'review');
+  $('doingList').innerHTML = doing.map(tcard).join('') || '<div class="empty">Nothing in progress.</div>';
+  $('actMini').innerHTML = S.activity.slice(0, 12).map(actItem).join('') || '<div class="empty">Quiet.</div>';
+  // board
+  const qv = ($('q').value || '').toLowerCase(), qa = $('qa').value;
+  $('qa').innerHTML = `<option value="">All agents</option>` + S.agents.map((a) => `<option ${a.id === qa ? 'selected' : ''}>${esc(a.id)}</option>`).join('');
+  const match = (t) => (!qv || [t.id, t.title, t.goal, t.assignee, t.area].join(' ').toLowerCase().includes(qv)) && (!qa || t.assignee === qa);
+  const cols = [['todo', 'Inbox'], ['doing', 'Doing'], ['review', 'Review'], ['blocked', 'Blocked'], ['done', 'Done']];
+  $('board').innerHTML = cols.map(([k, l]) => { const ts = S.tasks.filter((t) => (k === 'done' ? ['done', 'cancelled'].includes(t.status) : t.status === k) && match(t)); return `<div class="col"><h3><span>${l}</span><span>${ts.length}</span></h3>${ts.map(tcard).join('') || '<div class="empty">empty</div>'}</div>`; }).join('');
+  // messages
+  const mf = $('mf').value; const curTo = $('mto').value;
+  $('mto').innerHTML = ['manager', 'all', ...S.agents.map((a) => a.id)].map((x) => `<option ${x === curTo ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const ms = S.messages.filter((m) => !mf || m.from === 'human' || m.to === 'human');
+  $('msgs').innerHTML = ms.map((m) => `<div class="msg"><div class="mh">${avatar(m.from === 'system' ? 'office' : m.from, '')}<b style="color:var(--ink)">${esc(m.from)}</b>→<b style="color:var(--ink)">${esc(m.to)}</b>${m.priority === 'urgent' ? '<span class="chip bad">urgent</span>' : m.priority === 'fyi' ? '<span class="chip">fyi</span>' : ''}${m.thread ? `<a href="#" class="chip" onclick="openSheet('${esc(m.thread)}');return false">#${esc(m.thread)}</a>` : ''}<span style="flex:1"></span><span class="chip ${m.status === 'acked' ? 'ok' : m.status === 'read' ? 'acc' : ''}">${m.status}${m.ack && m.status !== 'acked' ? ' · ack?' : ''}</span><span>${ago(m.at)}</span></div><div class="mb">${esc(m.body)}</div></div>`).join('') || '<div class="empty">No messages yet.</div>';
+  $('activity').innerHTML = S.activity.map(actItem).join('') || '<div class="empty">No activity yet.</div>';
+  $('decisions').innerHTML = S.decisions.map((d) => `<div class="it"><span class="mono">${esc(d.id)}</span><span>${d.area ? `<span class="chip">${esc(d.area)}</span> ` : ''}${esc(d.text)}</span></div>`).join('') || '<div class="empty">No decisions recorded yet.</div>';
+  $('context').innerHTML = S.context.map((x) => `<div class="it"><span class="chip ${x.stale ? 'warn' : 'ok'}">${x.stale ? 'stale' : 'fresh'}</span><span><span class="mono">${esc(x.file)}</span><div class="muted" style="font-size:12px">${esc(x.covers.join(', '))}${x.stale ? ' · ' + esc(x.reason) : ''}</div></span></div>`).join('') || '<div class="empty">No context files yet.</div>';
+  // control
+  const ctl = S.control || { grants: {}, grantable: {}, never: [] };
+  $('mgrName').textContent = 'manager: ' + S.manager;
+  $('grants').innerHTML = Object.entries(ctl.grantable || {}).map(([k, d]) => { const g = ctl.grants[k]; return `<div class="grant"><div class="gt"><div style="font-weight:600">${esc(d)}</div><div class="muted mono">${esc(k)}${g && g.until ? ' · until ' + new Date(g.until).toLocaleString() : g ? ' · until revoked' : ''}</div></div><button class="sw ${g ? 'on' : ''}" ${STATIC ? 'disabled' : ''} onclick="act('${g ? 'revoke' : 'grant'}',{caps:['${k}'],for:$('gfor').value})" aria-label="toggle ${esc(k)}"></button></div>`; }).join('');
+  $('never').textContent = 'Always yours: ' + (ctl.never || []).join(', ') + ', and anything the manager requested itself.';
+  $('roster').innerHTML = (S.roster || []).map((r) => `<div class="grant">${avatar(r.id, '')}<div class="gt"><div style="font-weight:600">${esc(r.id)} <span class="muted" style="font-weight:400">${esc(r.tool)}</span></div><div class="muted" style="font-size:12px">${esc((r.strengths || []).join(', ') || 'no strengths set')} · cost ${esc(r.cost)}</div></div>${STATIC ? `<span class="chip">${esc(r.trust)}</span>` : `<select class="f" style="max-width:110px" onchange="act('agent-set',{agent:'${r.id}',trust:this.value})">${['low', 'normal', 'high'].map((t) => `<option ${t === r.trust ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>`).join('');
+  const th = store.get('theme', 'auto'); document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.t === th));
+  $('snd').checked = store.get('snd', false);
+  if (openTask && $('sheet').classList.contains('on')) refreshSheetHeader();
+}
+function actItem(e) { return `<div class="it"><span class="when">${ago(e.at)}</span><span><b>${esc(e.agent || '')}</b> ${esc(e.event)}${e.task ? ` <a href="#" class="mono" onclick="openSheet('${esc(e.task)}');return false">${esc(e.task)}</a>` : ''}<div class="muted" style="font-size:12px">${esc(e.detail || '')}</div></span></div>`; }
+function tcard(t) {
+  const ev = t.evidence ? (t.evidence.unverified ? '<span class="chip warn">unverified</span>' : t.evidence.ok ? '<span class="chip ok">verified</span>' : '<span class="chip bad">verify failed</span>') : '';
+  const p = t.plan && t.plan.length ? Math.round(100 * t.plan.filter((x) => x.done).length / t.plan.length) : null;
+  return `<div class="tc ${t.orphaned ? 'orphan' : ''}" onclick="openSheet('${t.id}')"><div class="meta"><span class="mono muted">${t.id}</span>${t.assignee ? `<span class="chip acc">${esc(t.assignee)}</span>` : '<span class="chip">unassigned</span>'}${t.risk === 'high' ? '<span class="chip bad">high</span>' : t.risk === 'low' ? '<span class="chip">low</span>' : ''}${t.effort ? `<span class="chip">${esc(t.effort)}</span>` : ''}${ev}${t.orphaned ? '<span class="chip warn">owner away</span>' : ''}${t.depsOpen && t.depsOpen.length ? `<span class="chip warn">needs ${esc(t.depsOpen.join(','))}</span>` : ''}${t.reviewRounds ? `<span class="chip warn">round ${t.reviewRounds}</span>` : ''}${t.concerns ? '<span class="chip warn">concerns</span>' : ''}${t.proofFlags && t.proofFlags.length ? `<span class="chip bad">⚠ ${t.proofFlags.length} proof flag${t.proofFlags.length > 1 ? 's' : ''}</span>` : ''}${t.ref ? `<span class="chip">${esc(t.ref.source)} ${esc(t.ref.task)}</span>` : ''}</div><div class="ti">${esc(t.title)}</div>${t.last ? `<div class="muted" style="font-size:12px">next: ${esc(t.last.next)}</div>` : t.blockedReason ? `<div style="font-size:12px;color:var(--warn)">${esc(t.blockedReason)}</div>` : ''}${p !== null ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}</div>`;
+}
+// task sheet
+function closeSheet() { $('sheet').classList.remove('on'); $('sheetBg').classList.remove('on'); openTask = null; }
+$('sheetClose').onclick = closeSheet; $('sheetBg').onclick = closeSheet;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+function refreshSheetHeader() { const t = S.tasks.find((x) => x.id === openTask); if (t) $('sheetTitle').innerHTML = `<span class="mono muted">${t.id}</span> ${esc(t.title)}`; }
+async function openSheet(id) {
+  if (!/^T-\d+$/.test(id)) return;
+  openTask = id; $('sheet').classList.add('on'); $('sheetBg').classList.add('on');
+  const t = S.tasks.find((x) => x.id === id) || { id, title: '' };
+  $('sheetTitle').innerHTML = `<span class="mono muted">${esc(id)}</span> ${esc(t.title)}`;
+  $('sheetBody').innerHTML = '<div class="empty">Loading…</div>';
+  let full = null; try { full = STATIC ? { task: t } : await get('/api/task?id=' + id); } catch (e) { $('sheetBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const x = full.task; const agents = S.agents.map((a) => a.id);
+  const sel = (idd, cur, opts) => `<select class="f" id="${idd}">${opts.map((o) => `<option value="${esc(o[0])}" ${o[0] === cur ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const plan = (x.plan || []).map((s, i) => `<div>${s.done ? '☑' : '☐'} ${i + 1}. ${esc(s.text)}</div>`).join('');
+  const lastCp = (x.checkpoints || []).slice(-1)[0];
+  $('sheetBody').innerHTML = `
+    <div class="row">${x.assignee ? `${avatar(x.assignee, '')}<b>${esc(x.assignee)}</b>` : '<span class="chip">unassigned</span>'}<span class="chip">${esc(x.status)}</span><span class="chip">${esc(x.risk || 'normal')} risk</span>${x.effort ? `<span class="chip">effort ${esc(x.effort)}</span>` : ''}${x.area ? `<span class="chip">${esc(x.area)}</span>` : ''}</div>
+    ${x.goal ? `<div class="kv"><b>Goal</b>${esc(x.goal)}</div>` : ''}
+    ${x.context ? `<div class="kv"><b>Context</b>${esc(x.context)}</div>` : ''}
+    ${(x.constraints || []).length ? `<div class="kv"><b>Do not</b>${x.constraints.map(esc).join('<br>')}</div>` : ''}
+    ${(x.accept || []).length ? `<div class="kv"><b>Done when</b>${x.accept.map((a) => '• ' + esc(a)).join('<br>')}</div>` : ''}
+    ${x.deliverable ? `<div class="kv"><b>Report back</b>${esc(x.deliverable)}</div>` : ''}
+    <div class="kv"><b>Scope</b><span class="mono">${esc((x.scope || []).join(', ') || 'none')}</span></div>
+    ${x.verify ? `<div class="kv"><b>Verify</b><span class="mono">${esc(x.verify)}</span></div>` : ''}
+    ${plan ? `<div class="kv steps"><b>Plan</b>${plan}</div>` : ''}
+    ${lastCp ? `<div class="kv"><b>Last checkpoint · ${esc(lastCp.agent)} · ${ago(lastCp.at)}</b>${esc(lastCp.note)}<div class="muted">Next: ${esc(lastCp.next)}</div></div>` : ''}
+    ${x.concerns ? `<div class="kv" style="color:var(--warn)"><b>Author's concerns</b>${esc(x.concerns)}</div>` : ''}
+    ${(x.proofFlags || []).length ? `<div class="kv" style="color:var(--bad)"><b>Proof flags (from the diff scan)</b>${x.proofFlags.map((f) => '⚠ ' + esc(f)).join('<br>')}</div>` : ''}
+    ${x.reviewRun ? `<div class="kv"><b>Verify re-run at review</b>${x.reviewRun.exitCode === 0 ? '✓ passed' : '✗ failed (exit ' + esc(x.reviewRun.exitCode) + ')'} · ${ago(x.reviewRun.at)}</div>` : ''}
+    ${x.ref ? `<div class="kv"><b>From plan</b>${esc(x.ref.source)} ${esc(x.ref.plan || '')} ${esc(x.ref.task)}</div>` : ''}
+    ${(x.reviews || []).length ? `<div class="kv"><b>Reviews</b>${x.reviews.slice(-3).map((r) => `${esc(r.reviewer)}: ${esc(r.verdict)}${r.checked && r.checked.length ? ' (checked ' + esc(r.checked.join(',')) + ')' : ''}${r.notes ? ' · ' + esc(r.notes) : ''}`).join('<br>')}</div>` : ''}
+    ${STATIC ? '' : `<div class="sec"><div class="h"><h2>Actions</h2></div>
+      <label class="l">Assign</label><div class="row">${sel('s-as', x.assignee || '', [['auto', 'Auto (routing rules)'], ...agents.map((a) => [a, a])])}<button class="btn" onclick="act('task-assign',{task:'${id}',to:$('s-as').value})">Assign</button></div>
+      ${x.status === 'review' ? `<label class="l">Reviewer</label><div class="row">${sel('s-rv', x.reviewer || '', agents.filter((a) => a !== x.assignee).map((a) => [a, a]))}<button class="btn" onclick="act('task-reviewer',{task:'${id}',to:$('s-rv').value})">Set</button></div>
+      <label class="l">Your review</label><textarea class="f" id="s-rn" placeholder="Notes for the agent (required for changes)"></textarea><div class="row" style="margin-top:8px"><button class="btn p" onclick="act('review',{task:'${id}',verdict:'pass',notes:$('s-rn').value})">Approve as done</button><button class="btn d" onclick="const n=$('s-rn').value.trim();if(!n)return toast('Say what to change');act('review',{task:'${id}',verdict:'changes',notes:n})">Request changes</button></div>` : ''}
+      <label class="l">Priority</label><div class="seg">${[1, 2, 3].map((p) => `<button class="${(x.priority || 2) === p ? 'on' : ''}" onclick="act('task-priority',{task:'${id}',priority:${p}})">${['High', 'Normal', 'Low'][p - 1]}</button>`).join('')}</div>
+      <label class="l">Message ${esc(x.assignee || 'the manager')} about this task</label><div class="row"><input class="f" id="s-msg" style="flex:1" placeholder="e.g. Use vous everywhere"><button class="btn p" onclick="const b=$('s-msg').value.trim();if(!b)return;act('msg',{to:'${x.assignee || 'manager'}',body:b,task:'${id}',priority:'urgent'}).then(()=>{$('s-msg').value='';openSheet('${id}')})">Send</button></div>
+      <div class="row" style="margin-top:12px">${x.status === 'blocked' ? `<button class="btn" onclick="act('task-unblock',{task:'${id}'})">Unblock</button>` : ''}${['todo', 'doing', 'review', 'blocked'].includes(x.status) ? `<button class="btn" onclick="act('task-escalate',{task:'${id}'})">Escalate</button><button class="btn d" onclick="if(confirm('Cancel ${id}? The assignee is told to stop.'))act('task-cancel',{task:'${id}',reason:'cancelled from dashboard'})">Cancel task</button>` : ''}</div></div>`}
+    <div class="sec"><div class="h"><h2>Changes</h2><span class="sp"></span>${STATIC ? '' : `<button class="btn s" onclick="loadDiff('${id}')">Show diff</button>`}</div><div id="diffBox" class="muted" style="font-size:13px">Diff of this task's files since it started.</div></div>
+    <div class="sec"><div class="h"><h2>Thread</h2></div><pre class="diff" style="white-space:pre-wrap">${esc(full.thread || '(no messages yet)')}</pre></div>`;
+}
+async function loadDiff(id) {
+  $('diffBox').innerHTML = 'Loading…';
+  try { const j = await get('/api/diff?id=' + id); $('diffBox').innerHTML = `<pre class="diff">${esc(j.diff).split('\n').map((l) => l.startsWith('+') && !l.startsWith('+++') ? `<span class="a">${l}</span>` : l.startsWith('-') && !l.startsWith('---') ? `<span class="r">${l}</span>` : l.startsWith('@@') ? `<span class="h">${l}</span>` : l).join('\n')}</pre>`; }
+  catch (e) { $('diffBox').textContent = e.message; }
+}
+window.openSheet = openSheet; window.loadDiff = loadDiff; window.act = act;
+window.msgTo = (id) => { view = 'chat'; nav(); render(); $('mto').value = id; $('mbody').focus(); };
+// new task
+$('newBtn').onclick = () => {
+  if (STATIC) return toast('Static snapshot');
+  openTask = null; $('sheet').classList.add('on'); $('sheetBg').classList.add('on'); $('sheetTitle').textContent = 'New task';
+  $('sheetBody').innerHTML = `<div class="muted" style="font-size:13px">Write it for an agent with zero context. Routing picks the best agent unless you choose one.</div>
+    <label class="l">Title</label><input class="f" id="n-title" placeholder="Translate login errors to French">
+    <label class="l">Goal: what and why</label><textarea class="f" id="n-goal" placeholder="French users see English errors on the login page; translate the 12 keys so they read naturally"></textarea>
+    <label class="l">Files it may touch (comma separated)</label><input class="f mono" id="n-scope" placeholder="src/i18n/**">
+    <label class="l">Done when (one per line)</label><textarea class="f" id="n-acc" placeholder="all login.errors keys translated&#10;no English left"></textarea>
+    <label class="l">Do NOT (one per line)</label><textarea class="f" id="n-con" placeholder="don't rename keys"></textarea>
+    <label class="l">Verify command (optional)</label><input class="f mono" id="n-ver" placeholder="npm test">
+    <div class="row" style="margin-top:10px"><div style="flex:1;min-width:120px"><label class="l">Risk</label><select class="f" id="n-risk"><option>low</option><option selected>normal</option><option>high</option></select></div><div style="flex:1;min-width:120px"><label class="l">Effort</label><select class="f" id="n-eff"><option value="S">S, quick</option><option value="M" selected>M, one session</option></select></div><div style="flex:1;min-width:140px"><label class="l">Assign</label><select class="f" id="n-as"><option value="auto">Auto</option>${S.agents.map((a) => `<option>${esc(a.id)}</option>`).join('')}<option value="none">Leave for manager</option></select></div></div>
+    <button class="btn p" style="width:100%;margin-top:14px" id="n-go">Create task</button>`;
+  $('n-go').onclick = async () => { const v = (k) => $(k).value.trim(); if (v('n-title').length < 4) return toast('Give it a title'); const ok = await act('task-create', { title: v('n-title'), goal: v('n-goal'), scope: v('n-scope'), accept: v('n-acc').split('\n').filter(Boolean).join(';'), constraints: v('n-con').split('\n').filter(Boolean).join(';'), verify: v('n-ver'), risk: v('n-risk'), effort: v('n-eff'), assign: v('n-as') }); if (ok) closeSheet(); };
+};
+$('pauseBtn').onclick = () => { if (S.control.paused) act('unpause', {}); else { const r = prompt('Pause every agent. Reason (optional):'); if (r !== null) act('pause', { reason: r }); } };
+document.querySelectorAll('#mprio button').forEach((b) => b.onclick = () => { prio = b.dataset.p; document.querySelectorAll('#mprio button').forEach((x) => x.classList.toggle('on', x === b)); });
+$('msend').onclick = async () => { const body = $('mbody').value.trim(); if (!body) return toast('Write a message'); if (await act('msg', { to: $('mto').value, body, priority: prio, ack: $('mack').checked })) $('mbody').value = ''; };
+$('mf').onchange = render; $('q').oninput = render; $('qa').onchange = render;
+document.querySelectorAll('#theme button').forEach((b) => b.onclick = () => { store.set('theme', b.dataset.t); applyTheme(); render(); });
+$('snd').onchange = () => store.set('snd', $('snd').checked);
+function applyTheme() { const t = store.get('theme', 'auto'); if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
+async function loadPhone() {
+  if (STATIC) { $('phone').innerHTML = '<div class="empty">Start office serve --phone for phone control.</div>'; return; }
+  try { const j = await get('/api/phone');
+    $('phone').innerHTML = j.on ? `<div class="row" style="align-items:flex-start;gap:16px"><div class="qr">${j.svg}</div><div style="flex:1;min-width:180px"><div style="font-weight:600">Scan with your phone camera</div><div class="muted" style="font-size:13px;margin:6px 0">Same Wi-Fi. The phone stays paired for 30 days. Anyone with this code can control the office, so keep it private.</div><div class="mono" style="word-break:break-all;font-size:11px">${esc(j.link)}</div><div class="muted" style="font-size:12px;margin-top:6px">${j.paired} device(s) paired · on the phone, use "Add to Home Screen" for an app icon</div></div></div>` : `<div class="muted" style="font-size:13px">Phone control is off. Restart the dashboard with:</div><pre class="diff" style="margin-top:6px">${esc(j.hint.replace(/^Restart with: /, ''))}</pre>`;
+  } catch { $('phoneCard').classList.add('hide'); }
+}
+function connect() {
+  applyTheme(); view = store.get('view', 'home'); if (!VIEWS.some((v) => v[0] === view)) view = 'home'; nav();
+  if (STATIC) { $('live').classList.remove('on'); render(); loadPhone(); return; }
+  const es = new EventSource('/events');
+  es.addEventListener('state', (e) => { S = JSON.parse(e.data); $('live').classList.add('on'); render(); });
+  es.onerror = () => { $('live').classList.remove('on'); $('sub').textContent = 'reconnecting…'; };
+  loadPhone();
+}
+connect();
+setInterval(() => { if (S) render(); }, 20000);
+</script>
+</body>
+</html>
