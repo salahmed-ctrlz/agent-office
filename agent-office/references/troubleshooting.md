@@ -26,7 +26,7 @@ Start with `node tools/agent-office/office.mjs doctor` (add `--fix` for safe aut
 | Hooks not running with husky / core.hooksPath | init can't write into custom hook managers | Add the two lines init printed to your hook files. |
 | Context file always STALE | Covered code changed after `verified` | Read the code, update the note, then `context verify <name>`. |
 | Board clogged with old done tasks | Normal growth | `gc` archives done tasks older than 3 days beyond `doneVisible` (also runs automatically once a day on clock-in). |
-| Agent "doesn't hear" a message | Tools without hooks only read the office when they run a command | Ask it to run `wait --as <id>` while idle, or message it `--urgent` (Claude Code gets it after its current tool call). Check delivery with `sent`. |
+| Agent "doesn't hear" a message | It isn't listening | See the two rows on waking below; check delivery with `sent`. |
 | Message read but not acted on | Recipient saw it but didn't ack | Send with `--ack`; unacked messages repeat in their digests until acked. |
 | `wait` returns immediately every time | There is already unread mail or new work for you | Handle what it printed; the next `wait` blocks. |
 | Tool call timed out during `wait` | The tool's command timeout is shorter than the wait | Use `wait --timeout 120` (or whatever your tool allows) and loop. |
@@ -43,8 +43,13 @@ Start with `node tools/agent-office/office.mjs doctor` (add `--fix` for safe aut
 | Review pass refused | Missing acceptance item numbers, or verify fails on the re-run | Check every item and pass `--checked 1,2,…`; if verify fails, request changes. |
 | Subagent edits blocked "outside scope" | Subagents are fenced to their task's scope | It should `report --status needs-context`; widen the scope with `task edit --add-scope` if right. |
 | Subagent's edits attributed to the parent | It didn't run `clock-in --as claude.sN` first | Use the exact `spawn` prompt; the first command binds the identity. |
-| Claude Code not woken | Windows, wake disabled, session not active, or its inbound setting holds messages | Messages still arrive at the next tool call; check `/status` Peer address and `crossSessionInbound`. |
-| Antigravity ignores hooks | The app/IDE doesn't run hooks yet (CLI does) | Use `/office`; git guards and review gates still apply. |
+| Claude Code not woken | Muted, listener not installed, `claude -p`, 20 wake-ups already this hour, or no turn finished yet in this session | `doctor` (look for "background listener"), `listen on --agent claude`, then send it any prompt once: the listener starts when a turn ends. |
+| Antigravity not woken | No `wait` running, or it stopped at a permission prompt | Type `/office`; allowlist the office command in Antigravity's terminal settings. |
+| "Another listener took over" | You started a second `wait` | Nothing to do: the newer one is listening. |
+| Agents keep messaging each other | Disagreement, or politeness | `debate open`, or the manager decides. The loop guard stops wake-ups after 20 an hour. |
+| A debate is stuck | A seat is away | `debate advance DB-001` (opener or manager, after the deadline), or decide it on the dashboard. |
+| Not sure this machine works | | `selftest` runs the whole flow in a temporary repo. |
+| Antigravity ignores hooks | Switched off, or a version without them | Settings → Customizations → Hooks. `/office`, git guards and review gates still apply. |
 | Want it gone | | `uninstall` (dry run), then `uninstall --yes`; `--purge` also deletes state and the tool. |
 
 Debug any unexpected error with `OFFICE_DEBUG=1` to print the stack trace.

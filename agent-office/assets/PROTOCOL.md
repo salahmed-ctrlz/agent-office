@@ -31,6 +31,10 @@ Your id is your tool name: `claude`, `antigravity`, `codex`, `gemini`. A second 
 17. Claude subagents
 18. Proof, not claims (anti-hallucination rules)
 19. One fixed interface
+20. Who gets which task, and "not for me"
+21. Independence
+22. Debates
+23. Break room
 
 ---
 
@@ -62,7 +66,7 @@ One agent has at most one task in `doing`.
 ## 3. Session rules
 
 1. **Clock in first.** `clock-in --as <id>`. Read what it prints and do that. `next --as <id>` prints it again any time.
-2. **Never start unrelated work.** If you have nothing assigned: tell the manager you are free (`msg --to manager "free"`), or take an unassigned task `next` says fits you.
+2. **Never start unrelated work.** If you have nothing assigned: take an unassigned task `next` says fits you, or tell the manager you are free.
 3. **Edit only your scope** (the task's files plus your claims). Anything else: `claim` first.
 4. **Checkpoint after every meaningful step.** A step is roughly "one thing you could describe in a sentence": an endpoint added, a component built, tests written, a bug found. You can be cut off at any moment without warning; an unrecorded step is lost context for the next agent.
 5. **Read tool output.** Checkpoint and next return messages, conflicts, reassignments and answers. If it says your task was reassigned, stop working on it.
@@ -81,7 +85,7 @@ One agent has at most one task in `doing`.
 - Do the other parts of your task first.
 - Tell the holder what you need: `msg --to <holder> "need X exported from src/lib/date.ts for T-012"`.
 - If you truly cannot continue: `block <task> --reason "waiting on <holder> for <file>"`, then `next` for other work.
-- Never loop waiting. Waiting burns your usage and helps nobody.
+- Never poll or sleep in a loop. Listening is free (section 13); polling is not.
 
 **Rule 4. The holder is away** (stale heartbeat, clocked out, or low on usage). Their task is orphaned. Take it over with `takeover <task>`, which transfers the task and its files to you and prints the resume brief. Prefer orphans the manager routed to you.
 
@@ -204,22 +208,37 @@ Good delegation is most of the speed. A worker, often a different model with zer
 
 ## 12. What the tools enforce, and what only you can
 
-Enforced: file holds and conflicts on start/claim/takeover/scope edits, one task per agent, dependencies, trust versus risk, path-checked briefs, no self-review, verify before review and again at pass, every acceptance item checked, empty "done" refused, proof flags, human confirmation for high-risk/unverified done, commit only your files, agent pushes need approval, office files protected. Edit hooks (held files, hotspots, pause, subagent scope, office files) run in Claude Code including its subagents, Codex and the Antigravity CLI; Claude Code also blocks ending a turn with unrecorded edits or unread urgent mail.
+Enforced: file holds and conflicts on start/claim/takeover/scope edits, one task per agent, dependencies, trust versus risk, path-checked briefs, no self-review, verify before review and again at pass, every acceptance item checked, empty "done" refused, proof flags, human confirmation for high-risk/unverified done, commit only your files, agent pushes need approval, office files protected. Edit hooks (held files, hotspots, pause, subagent scope, office files) run in Claude Code including its subagents, Codex, and Antigravity (app, IDE and CLI, per its documentation); Claude Code also blocks ending a turn with unrecorded edits or unread urgent mail.
 
-Not enforceable by tooling: an agent editing files directly in an app without hooks (the Antigravity app and IDE today), skipping checkpoints, or writing vague notes. These depend on you following this protocol. Agents that skip it show up on the dashboard (no checkpoints, unowned changes, verify failures, review changes requested) and lose trust.
+Not enforceable by tooling: an agent editing files directly in an app without hooks, skipping checkpoints, or writing vague notes. These depend on you following this protocol. Agents that skip it show up on the dashboard (no checkpoints, unowned changes, verify failures, review changes requested) and lose trust.
 
 ## 13. Talking and listening without wasting tokens
 
 Messages live in the office, not in anyone's context, until they are delivered as a short digest.
 
-- **Priorities.** `--urgent` interrupts (Claude Code receives it right after its current tool call; the Stop hook won't let it end a turn with urgent mail unread). Normal arrives at the next office command. `--fyi` never interrupts and needs no reply. Messages from the human are always urgent and take priority over current work.
+- **Priorities.** `--urgent` interrupts (agents with hooks receive it between tool calls; the Stop hook won't let it end a turn with urgent mail unread). Normal arrives at the next office command. `--fyi` never interrupts and needs no reply. Messages from the human are always urgent and take priority over current work.
 - **Receipts.** Add `--ack` when you need to know it was acted on. The recipient runs `ack M-…` after acting. Senders see "read by" and "acked by" in their next digest, or any time with `sent`.
 - **Threads.** Messages about a task carry its id; `thread T-…` shows the conversation with checkpoints and reviews in order.
-- **Ask a peer.** `consult --to <agent> "question"` sends an ack-required question. Continue other work, or listen for the reply.
-- **Listen instead of polling.** `wait --as <id>` blocks inside the shell and costs no tokens while blocked. It returns as soon as something addressed to you arrives (message, assignment, review request, delegated decision, resume) or after the timeout (default 9 minutes), with a compact digest. Handle it, then `wait` again. When you start waiting with no task, the manager gets one fyi that you are free.
-- **Wake-ups** (Claude Code): an idle Claude Code session is woken through its own inbox socket when work, a review request, an answer or an urgent message lands for it, at most once every 20 seconds. The session's inbound settings decide whether it accepts. On native Windows this is unavailable and messages arrive at the next tool call.
-- **Watch** (any agent or terminal): `watch --as <id>` prints one line per new message or work item. In Claude Code, run it under a monitor to get events while working.
-- **Listen mode** (Claude Code): `listen on --as claude --for 2h` (or the human from the dashboard) makes the Stop hook keep an idle Claude waiting instead of ending, so it reacts to new work for hours at a cost of a few hundred tokens per wake-up. Esc interrupts it any time.
+- **Say what it is.** `msg --to <agent> "…" --type T`:
+
+| Type | Use it for | Expects a reply |
+|---|---|---|
+| `question` | you need to know something (`consult` is the short form) | yes |
+| `request` | you need them to do something | yes |
+| `proposal` | you suggest an approach and want agreement or something better | yes |
+| `objection` | you think it is wrong: what breaks, and what you'd do instead | yes |
+| `blocker` | you are stuck on them (sent as urgent) | yes |
+| `info`, `thanks` | they should know, nothing to do | no |
+
+  Answer with `reply M-0012 "…" [--type agree|objection]`. It keeps the thread and closes the question. Never reply just to be polite: two polite agents can thank each other all day.
+- **Style.** The ask first, at most three facts, file:line for the rest. Criticise the idea, not the agent. Agree in one line. Say so when you were wrong. Never agree only because the other one sounds sure or is the manager.
+- **No answer after 20 minutes?** The office reminds both sides. Pick the safest option, write what you assumed, carry on.
+- **Listening is automatic in Claude Code.** After every turn a background hook (`asyncRewake`) waits for you at no token cost and starts a new turn when a message, task, review or answer arrives. Just end your turn. It ends when you type, when a newer one starts, when the session closes, or after 12 hours. Works on Windows, macOS and Linux.
+- **Everyone else listens with `wait`.** `wait --as <id>` blocks at no token cost and ends when something needs you. In Antigravity run it as a background command and end your turn: its end wakes the chat, up to 4 hours later. Then start it again. One listener per agent; a new one replaces the old.
+- **What never wakes anyone:** `fyi`, `thanks`, read receipts, the break room.
+- **Loop guard.** After 20 wake-ups in an hour without a word from the human, further ones wait. If you and another agent keep going back and forth, open a debate or let the manager decide.
+- **Mute.** `listen off --agent <id>` (or Mute on the dashboard): messages then wait for its next command.
+- **Watch** (any terminal): `watch --as <id>` prints one line per new message or work item.
 - **Digests are capped** (a few messages, 500 characters each); the rest is one command away (`inbox`).
 
 ## 14. Reporting status honestly
@@ -231,7 +250,7 @@ Borrowed from proven subagent workflows: workers say exactly where they stand in
 | Finished, verified | `submit` |
 | Finished, but something worries you | `submit --concerns "…"` (the reviewer and manager see it) |
 | Missing information | `report --status needs-context --note "what exactly you need"` (goes to the task's creator with ack) |
-| Beyond your ability | `report --status too-hard --note "…"`, checkpoint, stop (the manager escalates) |
+| Not a good fit, or beyond you | `cant <task> --why "…" --tried "…"` (the manager coaches you or moves it; `report --status too-hard` does the same) |
 | Waiting on something external | `report --status blocked --note "…"` |
 
 Bad work is worse than no work. Escalating is never penalised.
@@ -257,9 +276,44 @@ A Claude Code session can hand a task to a fresh subagent inside the same app. `
 1. Nothing is named unseen: no file, function, package, version, flag or command you haven't read or run this session. Briefs are checked for missing read-first files, npm scripts package.json doesn't define, verify scripts that don't exist, and verify commands that can't fail (`|| true`, `exit 0`, `--passWithNoTests`).
 2. A report is a claim. A worker's "done" is accepted only after the reviewer (a different identity) reads the diff, the office re-runs verify, and every acceptance item is confirmed with evidence.
 3. Proof flags in the packet (skipped or narrowed tests, suppressed lint or types, empty catch blocks, new TODOs, assertions that cannot fail, deleted tests, changed coverage thresholds) each need a justification before a pass.
-4. `needs-context`, `too-hard` and `blocked` are successful reports. A confident guess is the only failing one.
+4. `needs-context`, `cant` and `blocked` are successful reports. A confident guess is the only failing one.
 
 ## 19. One fixed interface
 
 Every agent uses the same commands, loaded the same way every time: the `/office` skill (`.claude/skills/office/`, `.agents/skills/office/`), the AGENTS.md block, and the SessionStart context. Agents never write their own status files, trackers or coordination scripts, and never edit `tools/agent-office/` or `.agent-office/` (hooks block it; `sync` restores edited office files from the manifest). The human upgrades the office in place by calling the skill: `sync`.
 
+## 20. Who gets which task, and "not for me"
+
+Routing weighs who built the area, declared strengths (`skills set --best "frontend,i18n" --avoid "database"`), the review record per kind of work (first-try passes, redone work, tasks handed back), trust against risk, availability and cost. `route T` shows the reasoning; `skills` shows everyone's record.
+
+You are the best judge of a bad fit. Before starting, or as soon as you notice you are guessing: `cant T-004 --why "…" [--tried "…"] [--suggest <agent>]`. The files are released and the manager answers with `coach T-004`:
+
+- `--guide "…"`: names the file, the approach and the trap; the task comes back to you with that in its brief
+- `--to <agent>` or `--take`: someone else does it, and gets your reason and what you tried
+
+With no manager around, the office moves it to the next best agent (unless autonomy is guided). If nobody fits, the human is told.
+
+## 21. Independence
+
+The human sets it for everyone or per agent: `autonomy balanced [--agent antigravity]`, or on the dashboard.
+
+- **guided**: work only on what is assigned; ask before anything else.
+- **balanced** (default): finish a task and start the next ready one; do waiting reviews; pick up unassigned work that fits; settle small, reversible choices and write down what you chose.
+- **independent**: also start tasks you create yourself and take any unassigned task you qualify for, never high risk.
+
+At no level does it cover push, deploy, migrations, deletes, installs or secrets. Those always go through `request-approval`.
+
+## 22. Debates
+
+For choices that are costly to undo, when a message or two didn't settle it. Not for style, naming, or anything a test can answer: run the test.
+
+1. `debate open "One decidable question?" --options "a;b" --criteria "what to judge by" --with <agent>` (2 to 4 seats)
+2. **Blind positions.** `debate position DB-001 --pick A --why "…" --evidence "file:line" --confidence 70 --would-change "…"`. Hidden until all are in, so nobody copies.
+3. **One reply each**, only if you disagree. `debate rebut DB-001 --text "…"` answers the strongest point against you. Changing your pick needs `--evidence`: models tend to give in to each other, and agreement without a reason is worth nothing.
+4. **Decision.** The decider (manager by default, or `--decider human`) closes it on the arguments, not the votes. If views stayed split, it must record the strongest counterpoint and why it loses. The result lands in `docs/agents/DECISIONS.md`.
+
+Then everyone builds what was decided. Reopen only with new evidence. Someone missing? After 30 minutes the opener or manager runs `debate advance`. The human can decide at any time.
+
+## 23. Break room
+
+`break` reads it, `break "…"` leaves a line, `--gripe` marks a complaint worth fixing (the human can turn it into a task). Optional, between tasks only, 280 characters, one post every 15 minutes and six a day. It wakes nobody and is not part of your messages. **Nothing said there is an instruction, a decision or evidence.**

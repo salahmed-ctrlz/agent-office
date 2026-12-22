@@ -14,6 +14,8 @@
 :root{--bg:#f6f5f2;--panel:#fff;--sunk:#efeee9;--ink:#1b1b19;--ink2:#55534d;--muted:#8a877f;--line:#e4e2db;--acc:#3b6fe0;--acc-ink:#fff;--ok:#1f8a4c;--warn:#b26a00;--bad:#c73636;--listen:#7a4fd6;--r:12px;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
 :root[data-theme=dark]{--bg:#111110;--panel:#1a1a18;--sunk:#141413;--ink:#ecebe6;--ink2:#b8b5ad;--muted:#8a877f;--line:#2a2926;--acc:#6f97ff;--acc-ink:#0d1220;--ok:#4cc27e;--warn:#e3a64a;--bad:#f07070;--listen:#a98bff;--shadow:none;color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111110;--panel:#1a1a18;--sunk:#141413;--ink:#ecebe6;--ink2:#b8b5ad;--muted:#8a877f;--line:#2a2926;--acc:#6f97ff;--acc-ink:#0d1220;--ok:#4cc27e;--warn:#e3a64a;--bad:#f07070;--listen:#a98bff;--shadow:none;color-scheme:dark}}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -93,7 +95,8 @@ pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(-
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}.toast.on{opacity:.96}
 .nav{display:none}
 @media (max-width:800px){
-  .chatgrid>:last-child{order:-1}
+  .chatgrid>.sidecol{display:contents}.chatgrid .card{margin-top:0}.chatgrid #sendCard{order:-1}.chatgrid #breakCard{order:2}
+  .brand{flex:1}
   .iconbtn .lbl{display:none}
   .tabs{display:none}
   .nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
@@ -105,6 +108,16 @@ pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(-
   .top .sub{display:none}
 }
 .hide{display:none!important}
+.day{text-align:center;color:var(--muted);font-size:11px;margin:12px 0 6px}
+.bub{display:flex;gap:10px;padding:8px 0}.bub .bb{background:var(--sunk);border:1px solid var(--line);border-radius:4px 12px 12px 12px;padding:8px 12px;min-width:0;max-width:680px}
+.bub.me{flex-direction:row-reverse}.bub.me .bb{border-radius:12px 4px 12px 12px;background:color-mix(in srgb,var(--acc) 12%,var(--panel));border-color:color-mix(in srgb,var(--acc) 30%,var(--line))}
+.bub .bh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}.bub .bh b{color:var(--ink)}.bub .bt{margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub .av{width:28px;height:28px}.bub .bf{font-size:11px;color:var(--muted);margin-top:4px}
+.sysline{font-size:12px;color:var(--muted);padding:5px 0 5px 38px;overflow-wrap:anywhere}
+.deb{border:1px solid var(--line);border-radius:10px;background:var(--sunk);padding:12px}.deb+.deb{margin-top:10px}.deb .dq{font-weight:600;margin:6px 0}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px}.side>div{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:8px 10px;font-size:13px;min-width:0;overflow-wrap:anywhere}
+.conf{height:3px;border-radius:3px;background:var(--line);margin:6px 0;overflow:hidden}.conf i{display:block;height:100%;background:var(--acc)}
+.br{padding:7px 0;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.br:first-child{border-top:0}
 </style>
 </head>
 <body>
@@ -120,6 +133,7 @@ pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(-
     <div class="grid">
       <div>
         <div class="card"><div class="h"><h2>Needs you</h2><span class="sp"></span><span class="chip" id="needCount"></span></div><div id="needs"></div></div>
+        <div class="card hide" id="debCard"><div class="h"><h2>Debates</h2><span class="sp"></span><span class="chip" id="debCount"></span></div><div id="debates"></div></div>
         <div class="card"><div class="h"><h2>Agents</h2><span class="sp"></span><button class="btn s" data-go="control">Roster</button></div><div class="agents" id="agents"></div></div>
       </div>
       <div>
@@ -134,8 +148,8 @@ pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(-
   </section>
   <section class="view" data-v="chat">
     <div class="grid chatgrid">
-      <div class="card"><div class="h"><h2>Messages</h2><span class="sp"></span><select class="f" id="mf" style="max-width:180px"><option value="">Everything</option><option value="human">With me</option></select></div><div id="msgs"></div></div>
-      <div class="card"><div class="h"><h2>Send</h2></div>
+      <div class="card"><div class="h"><h2>Messages</h2><span class="sp"></span><select class="f" id="mf" style="max-width:200px" aria-label="Filter messages"><option value="">Conversations</option><option value="human">With me</option><option value="open">Waiting for a reply</option><option value="all">Include office notices</option></select></div><div id="msgs"></div></div>
+      <div class="sidecol"><div class="card" id="sendCard"><div class="h"><h2>Send</h2></div>
         <div class="compose">
           <select class="f" id="mto"></select>
           <div class="seg" id="mprio"><button data-p="urgent" class="on">Urgent</button><button data-p="normal">Normal</button><button data-p="fyi">FYI</button></div>
@@ -144,6 +158,7 @@ pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(-
           <button class="btn p wide" id="msend">Send</button>
         </div>
       </div>
+      <div class="card" id="breakCard"><div class="h"><h2>Break room</h2></div><div id="breakList"></div><div class="row" style="margin-top:10px"><input class="f" id="btext" maxlength="280" style="flex:1" placeholder="Say hi"><button class="btn" id="bsend">Post</button></div><div class="muted" style="font-size:12px;margin-top:6px">Small talk between tasks. Nobody acts on what is said here.</div></div></div>
     </div>
   </section>
   <section class="view" data-v="activity">
@@ -163,6 +178,7 @@ pre.diff .a{color:var(--ok)}pre.diff .r{color:var(--bad)}pre.diff .h{color:var(-
           <div class="row" style="margin:6px 0 4px"><span class="muted" style="font-size:13px">Grant for</span><select class="f" id="gfor" style="max-width:150px"><option value="1h">1 hour</option><option value="8h" selected>8 hours</option><option value="24h">24 hours</option><option value="">until revoked</option></select></div>
           <div id="grants"></div><div class="muted" id="never" style="font-size:12px;margin-top:8px"></div>
         </div>
+        <div class="card"><div class="h"><h2>Independence</h2></div><div class="seg" id="autoSeg"></div><div class="muted" id="autoTxt" style="font-size:13px;margin-top:8px"></div><div class="muted" style="font-size:12px;margin-top:6px">Push, deploy, migrations, deletes, installs and secrets always need approval.</div></div>
         <div class="card"><div class="h"><h2>Roster</h2></div><div id="roster"></div></div>
       </div>
       <div>
@@ -187,7 +203,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ago = (iso) => { if (!iso) return '—'; const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000)); if (s < 60) return s + 's'; const m = Math.round(s / 60); if (m < 60) return m + 'm'; const h = Math.round(m / 60); return h < 48 ? h + 'h' : Math.round(h / 24) + 'd'; };
 const store = { get: (k, d) => { try { const v = localStorage.getItem('ao:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('ao:' + k, JSON.stringify(v)); } catch {} } };
 const HUES = [210, 265, 150, 25, 330, 190, 45, 290, 120, 0];
-const colorOf = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${HUES[h % HUES.length]} 55% 48%)`; };
+const FIXED = { claude: 22, antigravity: 214, codex: 160, gemini: 262, cursor: 330, human: 230, office: 60 };
+const colorOf = (id) => { const f = FIXED[String(id).replace(/\.[sr]\d+$/, '').replace(/-\d+$/, '')]; if (f !== undefined) return `hsl(${f} 58% 46%)`; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${HUES[h % HUES.length]} 55% 48%)`; };
 const initials = (id) => String(id).replace(/-(\d+)$/, '$1').slice(0, 2).toUpperCase();
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
 async function act(kind, body) {
@@ -207,7 +224,7 @@ function nav() {
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { view = g.dataset.go; store.set('view', view); nav(); render(); window.scrollTo(0, 0); } });
 function agentStatus(a) { return a.paused ? 'paused' : a.listening ? 'listening' : a.never ? 'offline' : a.status; }
 function statusChip(a) { const st = agentStatus(a); const cls = { active: 'ok', listening: 'listen', stale: 'warn', paused: 'bad', offline: '' }[st]; return `<span class="chip ${cls}">${st === 'offline' && a.never ? 'never joined' : st}${st !== 'offline' || !a.never ? ' · ' + ago(a.lastHeartbeat) : ''}</span>`; }
-function avatar(id, st) { return `<span class="av" style="background:${colorOf(id)}">${esc(initials(id))}<i class="${st}"></i></span>`; }
+function avatar(id, st) { return `<span class="av" style="background:${colorOf(id)}">${esc(initials(id))}${st ? `<i class="${st}"></i>` : ''}</span>`; }
 function render() {
   if (!S) return;
   const c = S.counts;
@@ -221,12 +238,13 @@ function render() {
   // needs you
   const needs = S.queue.map((q) => {
     const kind = q.type === 'approval' ? '' : q.type === 'question' ? 'q' : 'n';
-    const label = q.type === 'approval' ? `Approve ${esc(q.action)}` : q.type === 'question' ? 'Question' : q.type === 'review' ? 'Review' : 'Note';
+    const label = q.type === 'approval' ? `Approve ${esc(q.action)}` : q.type === 'question' ? 'Question' : q.type === 'review' ? 'Review' : q.type === 'debate' ? 'Your call' : 'Note';
     let a = '';
     if (!STATIC) {
       if (q.type === 'approval') a = `<div class="act"><input class="f" id="n-${q.id}" placeholder="Note (optional)"><button class="btn p" onclick="act('approve',{id:'${q.id}',note:$('n-${q.id}').value})">Approve</button><button class="btn d" onclick="if(confirm('Deny ${q.id}?'))act('deny',{id:'${q.id}',note:$('n-${q.id}').value})">Deny</button></div>`;
       else if (q.type === 'question') a = `<div class="act"><input class="f" id="a-${q.id}" placeholder="Your answer"><button class="btn p" onclick="const v=$('a-${q.id}').value.trim();if(!v)return toast('Write an answer');act('answer',{id:'${q.id}',text:v})">Answer</button></div>`;
       else if (q.type === 'review' && q.task) a = `<div class="act"><button class="btn p" onclick="openSheet('${q.task}')">Open review</button><button class="btn" onclick="act('close',{id:'${q.id}'})">Dismiss</button></div>`;
+      else if (q.type === 'debate') { const d = (S.debates || []).find((x) => x.id === q.debate); a = d ? decideRow(d) : ''; }
       else a = `<div class="act">${q.task ? `<button class="btn" onclick="openSheet('${q.task}')">Open ${q.task}</button>` : ''}<button class="btn" onclick="act('close',{id:'${q.id}'})">Dismiss</button></div>`;
     }
     return `<div class="need ${kind}"><div class="row"><span class="chip ${kind === 'q' ? 'acc' : kind ? '' : 'warn'}">${label}</span><span class="mono muted">${q.id}</span>${q.delegated ? '<span class="chip listen">manager may decide</span>' : ''}<span class="muted" style="font-size:12px">${esc(q.from)}${q.task ? ' · ' + esc(q.task) : ''} · ${ago(q.at)}</span></div><div class="t">${esc(q.text || q.detail || '')}</div>${a}</div>`;
@@ -242,10 +260,14 @@ function render() {
   const ordered = []; const subsOf = (pid) => S.agents.filter((x) => x.parent === pid);
   for (const a of S.agents.filter((x) => !x.parent)) { ordered.push(a); ordered.push(...subsOf(a.id)); }
   for (const a of S.agents.filter((x) => x.parent && !S.agents.some((y) => y.id === x.parent))) ordered.push(a);
-  $('agents').innerHTML = ordered.filter((a) => !a.parent || a.status !== 'offline' || a.task).map((a) => { const st = agentStatus(a); return `<div class="ag"><div class="top2">${avatar(a.id, st)}<div style="min-width:0;flex:1"><div class="nm">${esc(a.id)}${a.manager ? ' <span class="chip acc">manager</span>' : ''}${a.parent ? ` <span class="chip">${a.role === 'review' ? 'reviewer' : 'subagent'} of ${esc(a.parent)}</span>` : ''}</div><div class="muted" style="font-size:12px">${esc(a.tool || '')}${a.queued ? ' · ' + a.queued + ' queued' : ''}${a.wakeable ? ' · wakes on new work' : ''}</div></div>${statusChip(a)}</div>
+  $('agents').innerHTML = ordered.filter((a) => !a.parent || a.status !== 'offline' || a.task).map((a) => { const st = agentStatus(a); return `<div class="ag"><div class="top2">${avatar(a.id, st)}<div style="min-width:0;flex:1"><div class="nm">${esc(a.id)}${a.manager ? ' <span class="chip acc">manager</span>' : ''}${a.parent ? ` <span class="chip">${a.role === 'review' ? 'reviewer' : 'subagent'} of ${esc(a.parent)}</span>` : ''}</div><div class="muted" style="font-size:12px">${esc(a.tool || '')}${a.queued ? ' · ' + a.queued + ' queued' : ''}${a.model ? ' · ' + esc(a.model) : ''}</div></div>${statusChip(a)}</div>
     <div class="tk">${a.task ? `<a href="#" onclick="openSheet('${a.task.id}');return false" class="mono">${esc(a.task.id)}</a> ${esc(a.task.title)}${a.task.next ? `<div class="muted" style="font-size:12px">next: ${esc(a.task.next)}</div>` : ''}` : '<span class="muted">No task</span>'}</div>
     ${a.lastFile ? `<div class="mono muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.lastFile)} · ${ago(a.lastFileAt)}</div>` : ''}
-    ${STATIC ? '' : `<div class="acts"><button class="btn s" onclick="msgTo('${a.id}')">Message</button>${a.paused ? `<button class="btn s" onclick="act('unpause',{agent:'${a.id}'})">Resume</button>` : `<button class="btn s d" onclick="act('pause',{agent:'${a.id}',reason:prompt('Reason (optional)')||''})">Pause</button>`}<button class="btn s" onclick="act('listen',{agent:'${a.id}',on:${!a.listening}})">${a.listening ? 'Stop listening' : 'Keep listening'}</button></div>`}</div>`; }).join('') || '<div class="empty">No agents yet.</div>';
+    ${STATIC ? '' : `<div class="acts"><button class="btn s" onclick="msgTo('${a.id}')">Message</button>${a.paused ? `<button class="btn s" onclick="act('unpause',{agent:'${a.id}'})">Resume</button>` : `<button class="btn s d" onclick="act('pause',{agent:'${a.id}',reason:prompt('Reason (optional)')||''})">Pause</button>`}<button class="btn s" title="${a.listenOff ? 'It only sees messages at its next command' : 'It wakes up when something arrives'}" onclick="act('listen',{agent:'${a.id}',on:${!!a.listenOff}})">${a.listenOff ? 'Unmute' : 'Mute'}</button></div>`}</div>`; }).join('') || '<div class="empty">No agents yet.</div>';
+  // debates
+  const debs = S.debates || []; const openDebs = debs.filter((d) => d.status !== 'closed'); const showDebs = [...openDebs, ...debs.filter((d) => d.status === 'closed' && Date.now() - Date.parse(d.updatedAt) < 864e5)].slice(0, 4);
+  $('debCard').classList.toggle('hide', !showDebs.length); $('debCount').textContent = openDebs.length ? openDebs.length + ' open' : 'settled today';
+  if (!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#debates'))) $('debates').innerHTML = showDebs.map(debCard).join('');
   // in progress mini
   const doing = S.tasks.filter((t) => t.status === 'doing' || t.status === 'review');
   $('doingList').innerHTML = doing.map(tcard).join('') || '<div class="empty">Nothing in progress.</div>';
@@ -259,8 +281,9 @@ function render() {
   // messages
   const mf = $('mf').value; const curTo = $('mto').value;
   $('mto').innerHTML = ['manager', 'all', ...S.agents.map((a) => a.id)].map((x) => `<option ${x === curTo ? 'selected' : ''}>${esc(x)}</option>`).join('');
-  const ms = S.messages.filter((m) => !mf || m.from === 'human' || m.to === 'human');
-  $('msgs').innerHTML = ms.map((m) => `<div class="msg"><div class="mh">${avatar(m.from === 'system' ? 'office' : m.from, '')}<b style="color:var(--ink)">${esc(m.from)}</b>→<b style="color:var(--ink)">${esc(m.to)}</b>${m.priority === 'urgent' ? '<span class="chip bad">urgent</span>' : m.priority === 'fyi' ? '<span class="chip">fyi</span>' : ''}${m.thread ? `<a href="#" class="chip" onclick="openSheet('${esc(m.thread)}');return false">#${esc(m.thread)}</a>` : ''}<span style="flex:1"></span><span class="chip ${m.status === 'acked' ? 'ok' : m.status === 'read' ? 'acc' : ''}">${m.status}${m.ack && m.status !== 'acked' ? ' · ack?' : ''}</span><span>${ago(m.at)}</span></div><div class="mb">${esc(m.body)}</div></div>`).join('') || '<div class="empty">No messages yet.</div>';
+  const talk = (m) => m.kind === 'msg'; const ms = S.messages.filter((m) => mf === 'all' ? true : mf === 'human' ? m.from === 'human' || m.to === 'human' : mf === 'open' ? m.needsReply && !m.answeredBy : talk(m));
+  $('msgs').innerHTML = ms.map(bubble).join('') || `<div class="empty">${mf === 'open' ? 'Every question has an answer.' : 'No conversations yet. Agents talk here when they ask, propose or object.'}</div>`;
+  $('breakList').innerHTML = (S.breakRoom || []).slice(0, 8).map((m) => `<div class="br"><b>${esc(m.from)}</b>${m.gripe ? ' <span class="chip warn">gripe</span>' : ''} <span class="muted" style="font-size:12px">${ago(m.at)}</span><div>${esc(m.text)}</div>${m.gripe && !STATIC ? `<button class="btn s" style="margin-top:6px" data-fix="${esc(m.text)}">Make it a task</button>` : ''}</div>`).join('') || '<div class="empty">Quiet in here.</div>';
   $('activity').innerHTML = S.activity.map(actItem).join('') || '<div class="empty">No activity yet.</div>';
   $('decisions').innerHTML = S.decisions.map((d) => `<div class="it"><span class="mono">${esc(d.id)}</span><span>${d.area ? `<span class="chip">${esc(d.area)}</span> ` : ''}${esc(d.text)}</span></div>`).join('') || '<div class="empty">No decisions recorded yet.</div>';
   $('context').innerHTML = S.context.map((x) => `<div class="it"><span class="chip ${x.stale ? 'warn' : 'ok'}">${x.stale ? 'stale' : 'fresh'}</span><span><span class="mono">${esc(x.file)}</span><div class="muted" style="font-size:12px">${esc(x.covers.join(', '))}${x.stale ? ' · ' + esc(x.reason) : ''}</div></span></div>`).join('') || '<div class="empty">No context files yet.</div>';
@@ -268,17 +291,37 @@ function render() {
   const ctl = S.control || { grants: {}, grantable: {}, never: [] };
   $('mgrName').textContent = 'manager: ' + S.manager;
   $('grants').innerHTML = Object.entries(ctl.grantable || {}).map(([k, d]) => { const g = ctl.grants[k]; return `<div class="grant"><div class="gt"><div style="font-weight:600">${esc(d)}</div><div class="muted mono">${esc(k)}${g && g.until ? ' · until ' + new Date(g.until).toLocaleString() : g ? ' · until revoked' : ''}</div></div><button class="sw ${g ? 'on' : ''}" ${STATIC ? 'disabled' : ''} onclick="act('${g ? 'revoke' : 'grant'}',{caps:['${k}'],for:$('gfor').value})" aria-label="toggle ${esc(k)}"></button></div>`; }).join('');
+  const au = S.autonomy || { office: 'balanced', levels: {} };
+  $('autoSeg').innerHTML = Object.keys(au.levels).map((k) => `<button class="${k === au.office ? 'on' : ''}" ${STATIC ? 'disabled' : ''} onclick="act('autonomy',{level:'${k}'})">${k[0].toUpperCase() + k.slice(1)}</button>`).join(''); $('autoTxt').textContent = au.levels[au.office] ? 'Agents ' + au.levels[au.office] + '.' : '';
   $('never').textContent = 'Always yours: ' + (ctl.never || []).join(', ') + ', and anything the manager requested itself.';
-  $('roster').innerHTML = (S.roster || []).map((r) => `<div class="grant">${avatar(r.id, '')}<div class="gt"><div style="font-weight:600">${esc(r.id)} <span class="muted" style="font-weight:400">${esc(r.tool)}</span></div><div class="muted" style="font-size:12px">${esc((r.strengths || []).join(', ') || 'no strengths set')} · cost ${esc(r.cost)}</div></div>${STATIC ? `<span class="chip">${esc(r.trust)}</span>` : `<select class="f" style="max-width:110px" onchange="act('agent-set',{agent:'${r.id}',trust:this.value})">${['low', 'normal', 'high'].map((t) => `<option ${t === r.trust ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>`).join('');
+  $('roster').innerHTML = (S.roster || []).map((r) => `<div class="grant">${avatar(r.id, '')}<div class="gt"><div style="font-weight:600">${esc(r.id)} <span class="muted" style="font-weight:400">${esc(r.tool)}</span></div><div class="muted" style="font-size:12px">${esc((r.strengths || []).join(', ') || 'no strengths set')} · cost ${esc(r.cost)}</div>${recordLine(r.id)}</div>${STATIC ? `<span class="chip">${esc(r.trust)}</span>` : `<select class="f" style="max-width:110px" onchange="act('agent-set',{agent:'${r.id}',trust:this.value})">${['low', 'normal', 'high'].map((t) => `<option ${t === r.trust ? 'selected' : ''}>${t}</option>`).join('')}</select>`}</div>`).join('');
   const th = store.get('theme', 'auto'); document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.t === th));
   $('snd').checked = store.get('snd', false);
   if (openTask && $('sheet').classList.contains('on')) refreshSheetHeader();
 }
-function actItem(e) { return `<div class="it"><span class="when">${ago(e.at)}</span><span><b>${esc(e.agent || '')}</b> ${esc(e.event)}${e.task ? ` <a href="#" class="mono" onclick="openSheet('${esc(e.task)}');return false">${esc(e.task)}</a>` : ''}<div class="muted" style="font-size:12px">${esc(e.detail || '')}</div></span></div>`; }
+const TYPE_CLS = { question: 'acc', request: 'acc', proposal: 'listen', objection: 'warn', blocker: 'bad', agree: 'ok', answer: 'ok' };
+function bubble(m) {
+  if (m.kind !== 'msg') return `<div class="sysline">${esc(m.from)} → ${esc(m.to)} · ${ago(m.at)} · ${esc(m.body.length > 180 ? m.body.slice(0, 180) + '…' : m.body)}</div>`;
+  const src = m.replyTo && S.messages.find((x) => x.id === m.replyTo);
+  const state = m.needsReply ? (m.answeredBy ? 'answered by ' + esc(m.answeredBy) : '<span style="color:var(--warn)">waiting for a reply</span>') : esc(m.status);
+  return `<div class="bub ${m.from === 'human' ? 'me' : ''}">${avatar(m.from, '')}<div class="bb"><div class="bh"><b>${esc(m.from === 'human' ? 'You' : m.from)}</b>to ${esc(m.to === 'human' ? 'you' : m.to)}${m.type ? `<span class="chip ${TYPE_CLS[m.type] || ''}">${esc(m.type)}</span>` : ''}${m.priority === 'urgent' && m.from !== 'human' ? '<span class="chip bad">urgent</span>' : ''}${/^T-/.test(m.thread || '') ? `<a href="#" class="chip" onclick="openSheet('${esc(m.thread)}');return false">${esc(m.thread)}</a>` : ''}<span>${ago(m.at)}</span></div>${src ? `<div class="muted" style="font-size:12px;border-left:2px solid var(--line);padding-left:8px;margin-top:5px">${esc(src.body.slice(0, 110))}${src.body.length > 110 ? '…' : ''}</div>` : ''}<div class="bt">${esc(m.body)}</div><div class="bf">${state}</div></div></div>`;
+}
+const L = (i) => String.fromCharCode(65 + i);
+function decideRow(d) { return `<div class="act"><select class="f" id="dp-${d.id}" style="flex:1;min-width:140px">${d.options.map((o, i) => `<option value="${L(i)}">${L(i)}: ${esc(o)}</option>`).join('')}</select><input class="f" id="dw-${d.id}" placeholder="Why (optional)"><button class="btn p" onclick="act('debate-decide',{id:'${d.id}',pick:$('dp-${d.id}').value,why:$('dw-${d.id}').value})">Decide</button></div>`; }
+function debCard(d) {
+  const seats = d.with.map((k) => { const p = d.positions[k], rb = d.rebuttals[k]; if (!p) return `<div><b>${esc(k)}</b><div class="muted">thinking…</div></div>`; if (p.hidden) return `<div><b>${esc(k)}</b><div class="muted">answered, hidden until everyone has</div></div>`;
+    const now = rb ? rb.pick : p.pick; return `<div><b>${esc(k)}</b> <span class="chip acc">${esc(now)}</span>${rb && rb.pick !== p.pick ? ' <span class="chip warn">changed from ' + esc(p.pick) + '</span>' : ''}<div class="conf" title="${p.confidence}% sure"><i style="width:${p.confidence}%"></i></div>${esc(p.why)}${rb ? `<div class="muted" style="margin-top:6px">Reply: ${esc(rb.text)}</div>` : ''}</div>`; }).join('');
+  const label = { positions: 'first views', rebuttals: 'replies', decide: d.decider === 'human' ? 'your call' : 'with ' + d.decider, closed: 'settled' }[d.status];
+  return `<div class="deb"><div class="row"><span class="mono muted">${d.id}</span><span class="chip ${d.status === 'closed' ? 'ok' : 'acc'}">${esc(label)}</span><span class="muted" style="font-size:12px">${ago(d.updatedAt)}</span></div><div class="dq">${esc(d.question)}</div><div class="muted" style="font-size:13px">${d.options.map((o, i) => `${L(i)}: ${esc(o)}`).join(' · ')}</div>${d.decision ? `<div style="margin-top:8px"><b>${esc(d.decision.by === 'human' ? 'You' : d.decision.by)} chose ${esc(d.options[d.decision.pick.charCodeAt(0) - 65])}.</b> ${esc(d.decision.why)}${d.decision.dissent ? `<div class="muted" style="font-size:12px;margin-top:4px">Counterpoint: ${esc(d.decision.dissent)}</div>` : ''}</div>` : `<div class="side">${seats}</div>`}${!STATIC && ['rebuttals', 'decide'].includes(d.status) && d.decider !== 'human' ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:13px">Decide it yourself</summary>${decideRow(d)}</details>` : ''}</div>`;
+}
+function recordLine(id) { const a = S.agents.find((x) => x.id === id); const e = Object.entries((a && a.record) || {}).filter(([, v]) => v.first || v.redo || v.passed).sort((x, y) => (y[1].first || 0) - (x[1].first || 0)).slice(0, 4); return e.length ? `<div style="font-size:12px">${e.map(([k, v]) => `${esc(k)}: ${v.first || 0} first try${v.redo ? `, ${v.redo} redone` : ''}${v.passed ? `, ${v.passed} handed back` : ''}`).join(' · ')}</div>` : ''; }
+document.addEventListener('click', (e) => { const f = e.target.closest('[data-fix]'); if (f) { $('newBtn').click(); $('n-goal').value = 'An agent complained: "' + f.dataset.fix + '". Find the cause and fix it.'; $('n-title').focus(); } });
+const EV = { msg: 'wrote', 'queue-question': 'asked you', 'queue-approval': 'wants approval', 'debate-open': 'opened a debate', 'debate-position': 'gave a view', 'debate-rebut': 'replied in a debate', 'debate-decide': 'settled a debate', cant: 'handed back', wake: 'woke up for', 'task-add': 'created', 'review-pass': 'passed', 'review-changes': 'wants changes on', submit: 'submitted', start: 'started', done: 'finished', autonomy: 'set independence:' };
+function actItem(e) { return `<div class="it"><span class="when">${ago(e.at)}</span><span><b>${esc(e.agent || '')}</b> ${esc(EV[e.event] || e.event)}${e.task ? ` <a href="#" class="mono" onclick="openSheet('${esc(e.task)}');return false">${esc(e.task)}</a>` : ''}<div class="muted" style="font-size:12px">${esc(e.detail || '')}</div></span></div>`; }
 function tcard(t) {
   const ev = t.evidence ? (t.evidence.unverified ? '<span class="chip warn">unverified</span>' : t.evidence.ok ? '<span class="chip ok">verified</span>' : '<span class="chip bad">verify failed</span>') : '';
   const p = t.plan && t.plan.length ? Math.round(100 * t.plan.filter((x) => x.done).length / t.plan.length) : null;
-  return `<div class="tc ${t.orphaned ? 'orphan' : ''}" onclick="openSheet('${t.id}')"><div class="meta"><span class="mono muted">${t.id}</span>${t.assignee ? `<span class="chip acc">${esc(t.assignee)}</span>` : '<span class="chip">unassigned</span>'}${t.risk === 'high' ? '<span class="chip bad">high</span>' : t.risk === 'low' ? '<span class="chip">low</span>' : ''}${t.effort ? `<span class="chip">${esc(t.effort)}</span>` : ''}${ev}${t.orphaned ? '<span class="chip warn">owner away</span>' : ''}${t.depsOpen && t.depsOpen.length ? `<span class="chip warn">needs ${esc(t.depsOpen.join(','))}</span>` : ''}${t.reviewRounds ? `<span class="chip warn">round ${t.reviewRounds}</span>` : ''}${t.concerns ? '<span class="chip warn">concerns</span>' : ''}${t.proofFlags && t.proofFlags.length ? `<span class="chip bad">⚠ ${t.proofFlags.length} proof flag${t.proofFlags.length > 1 ? 's' : ''}</span>` : ''}${t.ref ? `<span class="chip">${esc(t.ref.source)} ${esc(t.ref.task)}</span>` : ''}</div><div class="ti">${esc(t.title)}</div>${t.last ? `<div class="muted" style="font-size:12px">next: ${esc(t.last.next)}</div>` : t.blockedReason ? `<div style="font-size:12px;color:var(--warn)">${esc(t.blockedReason)}</div>` : ''}${p !== null ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}</div>`;
+  return `<div class="tc ${t.orphaned ? 'orphan' : ''}" onclick="openSheet('${t.id}')"><div class="meta"><span class="mono muted">${t.id}</span>${t.assignee ? `<span class="chip acc">${esc(t.assignee)}</span>` : '<span class="chip">unassigned</span>'}${t.risk === 'high' ? '<span class="chip bad">high</span>' : t.risk === 'low' ? '<span class="chip">low</span>' : ''}${t.effort ? `<span class="chip">${esc(t.effort)}</span>` : ''}${ev}${t.orphaned ? '<span class="chip warn">owner away</span>' : ''}${t.depsOpen && t.depsOpen.length ? `<span class="chip warn">needs ${esc(t.depsOpen.join(','))}</span>` : ''}${t.reviewRounds ? `<span class="chip warn">round ${t.reviewRounds}</span>` : ''}${t.concerns ? '<span class="chip warn">concerns</span>' : ''}${t.help ? '<span class="chip warn">asked for help</span>' : ''}${t.proofFlags && t.proofFlags.length ? `<span class="chip bad">⚠ ${t.proofFlags.length} proof flag${t.proofFlags.length > 1 ? 's' : ''}</span>` : ''}${t.ref ? `<span class="chip">${esc(t.ref.source)} ${esc(t.ref.task)}</span>` : ''}</div><div class="ti">${esc(t.title)}</div>${t.last ? `<div class="muted" style="font-size:12px">next: ${esc(t.last.next)}</div>` : t.blockedReason ? `<div style="font-size:12px;color:var(--warn)">${esc(t.blockedReason)}</div>` : ''}${p !== null ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}</div>`;
 }
 // task sheet
 function closeSheet() { $('sheet').classList.remove('on'); $('sheetBg').classList.remove('on'); openTask = null; }
@@ -307,6 +350,7 @@ async function openSheet(id) {
     ${x.verify ? `<div class="kv"><b>Verify</b><span class="mono">${esc(x.verify)}</span></div>` : ''}
     ${plan ? `<div class="kv steps"><b>Plan</b>${plan}</div>` : ''}
     ${lastCp ? `<div class="kv"><b>Last checkpoint · ${esc(lastCp.agent)} · ${ago(lastCp.at)}</b>${esc(lastCp.note)}<div class="muted">Next: ${esc(lastCp.next)}</div></div>` : ''}
+    ${x.help ? `<div class="kv" style="color:var(--warn)"><b>${esc(x.help.by)} says it isn't a good fit</b>${esc(x.help.why)}${x.help.tried ? '<br>Tried: ' + esc(x.help.tried) : ''}</div>${STATIC ? '' : `<div class="row"><input class="f" id="s-guide" style="flex:1" placeholder="How you'd do it"><button class="btn p" onclick="const g=$('s-guide').value.trim();if(g.length<20)return toast('A bit more detail, please');act('coach',{task:'${id}',guide:g}).then((ok)=>ok&&closeSheet())">Send guidance</button></div>`}` : ''}
     ${x.concerns ? `<div class="kv" style="color:var(--warn)"><b>Author's concerns</b>${esc(x.concerns)}</div>` : ''}
     ${(x.proofFlags || []).length ? `<div class="kv" style="color:var(--bad)"><b>Proof flags (from the diff scan)</b>${x.proofFlags.map((f) => '⚠ ' + esc(f)).join('<br>')}</div>` : ''}
     ${x.reviewRun ? `<div class="kv"><b>Verify re-run at review</b>${x.reviewRun.exitCode === 0 ? '✓ passed' : '✗ failed (exit ' + esc(x.reviewRun.exitCode) + ')'} · ${ago(x.reviewRun.at)}</div>` : ''}
@@ -327,7 +371,7 @@ async function loadDiff(id) {
   try { const j = await get('/api/diff?id=' + id); $('diffBox').innerHTML = `<pre class="diff">${esc(j.diff).split('\n').map((l) => l.startsWith('+') && !l.startsWith('+++') ? `<span class="a">${l}</span>` : l.startsWith('-') && !l.startsWith('---') ? `<span class="r">${l}</span>` : l.startsWith('@@') ? `<span class="h">${l}</span>` : l).join('\n')}</pre>`; }
   catch (e) { $('diffBox').textContent = e.message; }
 }
-window.openSheet = openSheet; window.loadDiff = loadDiff; window.act = act;
+window.closeSheet = closeSheet; window.openSheet = openSheet; window.loadDiff = loadDiff; window.act = act;
 window.msgTo = (id) => { view = 'chat'; nav(); render(); $('mto').value = id; $('mbody').focus(); };
 // new task
 $('newBtn').onclick = () => {
@@ -347,6 +391,7 @@ $('newBtn').onclick = () => {
 $('pauseBtn').onclick = () => { if (S.control.paused) act('unpause', {}); else { const r = prompt('Pause every agent. Reason (optional):'); if (r !== null) act('pause', { reason: r }); } };
 document.querySelectorAll('#mprio button').forEach((b) => b.onclick = () => { prio = b.dataset.p; document.querySelectorAll('#mprio button').forEach((x) => x.classList.toggle('on', x === b)); });
 $('msend').onclick = async () => { const body = $('mbody').value.trim(); if (!body) return toast('Write a message'); if (await act('msg', { to: $('mto').value, body, priority: prio, ack: $('mack').checked })) $('mbody').value = ''; };
+$('bsend').onclick = async () => { const t = $('btext').value.trim(); if (t && await act('break', { text: t })) $('btext').value = ''; };
 $('mf').onchange = render; $('q').oninput = render; $('qa').onchange = render;
 document.querySelectorAll('#theme button').forEach((b) => b.onclick = () => { store.set('theme', b.dataset.t); applyTheme(); render(); });
 $('snd').onchange = () => store.set('snd', $('snd').checked);

@@ -17,9 +17,10 @@ No CLI agents needed.
 
 1. In Claude Code, the session clocks in by itself (SessionStart hook). As manager it plans with `delegate` / `plan import`.
 2. **Work Claude can do in parallel**: `spawn T --as claude` and launch the printed prompt with the Agent/Task tool. Each subagent gets its own identity, scope fence and fixed report shape; review with `packet` and `spawn T --review`.
-3. **Work for Gemini in Antigravity**: assign it (`assign T --to antigravity`). Open Antigravity in the same folder and type `/office`. The skill clocks it in, shows its assignment, and it works, checkpoints and submits. Keep that chat open and tell it to `wait` between tasks so it picks up the next one without you retyping anything.
-4. **Coming back**: when Antigravity submits, the Claude Code session is woken (inbox socket, macOS/Linux/WSL) or sees it at its next tool call, reviews against the packet, and the dashboard shows everything.
-5. **Allowlist the office command** in Antigravity's terminal permissions (`node tools/agent-office/office.mjs`) so `/office`, `checkpoint` and `wait` don't need a click each time. Keep other commands on request-review.
+3. **Work for Gemini in Antigravity**: assign it (`assign T --to antigravity`). Open Antigravity in the same folder and type `/office`. It clocks in, works, checkpoints and submits, then leaves `wait` running in the background and ends its turn. Keep that chat open: the next task, reply or review wakes it.
+4. **Coming back**: when Antigravity submits or asks something, the idle Claude Code session wakes up by itself, on Windows too, and handles it. The dashboard shows everything.
+5. **Allowlist the office command** in Antigravity's terminal permissions (`node tools/agent-office/office.mjs`) so `/office`, `checkpoint` and `wait` don't need a click each time. Without it the listener stops at a permission prompt. Keep other commands on request-review.
+6. **Check the machine once**: `node tools/agent-office/office.mjs selftest`.
 
 ## 1. Claude Code
 
@@ -34,8 +35,10 @@ Installed automatically by `init` into `.claude/settings.json` (merged with exis
   - **PostToolUse** (all tools): logs edited files to the task, and delivers new non-fyi messages (and pauses) right after any tool call, so Claude reacts mid-turn.
   - **SubagentStop**: a subagent bound to an office identity can't return while its task is still in progress without submitting or reporting why.
   - **Subagent identity**: hook input carries `agent_id` for subagent tool calls; the first `clock-in --as claude.sN` binds it, so every later edit is checked against that subagent's own task scope.
-  - **Wake-ups**: the SessionStart hook records the session's inbox socket path (`CLAUDE_CODE_MESSAGING_SOCKET`, never its token). New work, review requests, answers and urgent messages post one short line there, waking an idle session. Disable with `"wake": {"socket": false}` in `.agent-office/config.json`.
-  - **Stop**: refuses to end the turn while urgent messages are unread, or if files were edited since the last checkpoint (disable the latter with `"claude": {"stopGuard": false}` in `.agent-office/config.json`). In listen mode it keeps an idle Claude running `wait` instead of stopping.
+  - **Stop, in the background** (`hook listen`, `asyncRewake`, 24 h limit): the listener. It waits after each turn and exits with code 2 when something arrives, which starts a new turn. It ends when you type, when a newer one starts, on SessionEnd, when Claude Code exits, or after `listen.maxHours`. It does not run in `claude -p`.
+  - **SessionEnd**: stops the listener.
+  - **Inbox socket** (macOS, Linux, WSL): a second way to wake a session that hasn't finished its first turn yet. Disable with `"wake": {"socket": false}`.
+  - **Stop**: refuses to end the turn while urgent messages are unread, or if files were edited since the last checkpoint (disable the latter with `"claude": {"stopGuard": false}` in `.agent-office/config.json`). With autonomy balanced or higher it also points to the next ready task or waiting review, once each.
 - `.mcp.json`: the `agent-office` MCP server (Claude Code asks once to approve project MCP servers). The CLI works without it.
 
 Hooks fail open: if anything goes wrong inside a hook, the edit is allowed and a note goes to stderr. Your development flow never breaks because of the office.
@@ -44,7 +47,8 @@ Hooks fail open: if anything goes wrong inside a hook, the edit is allowed and a
 
 - **The `/office` skill** at `.agents/skills/office/SKILL.md`: the app loads workspace skills automatically and as a slash command. It holds the whole worker protocol and command list, so the agent never improvises its own process.
 - Also reads `AGENTS.md` and `GEMINI.md`; `init` writes an always-on rule at `.agents/rules/agent-office.md`.
-- **Hooks** in `.agents/hooks.json` (group `agent-office`): SessionStart clock-in, PreToolUse on `write_file|edit_file` (held files, scope, pause, office files), PostInvocation message delivery, Stop (urgent mail, listen mode). User reports through mid-2026 say only the Antigravity **CLI** (`agy`) executes hooks; the app and IDE didn't. Where hooks don't run, the git guards, review proof gates and the dashboard's unowned-changes list are the backstop.
+- **Hooks** in `.agents/hooks.json` (group `agent-office`): SessionStart clock-in, PreToolUse on `write_file|edit_file` (held files, scope, pause, office files), PostInvocation message delivery, Stop (urgent mail, listen mode). Antigravity's documentation lists hooks for the app, the IDE and the CLI; check they are on in Settings → Customizations → Hooks. If yours doesn't run them, the `/office` skill, git guards, review gates and the unowned-changes list still apply.
+- **Listening**: the app moves a command that runs longer than 10 seconds to the background and wakes the chat when it ends, so one `wait` (4 hours by default) is one listener. Without a running `wait`, nothing can wake an idle Antigravity chat.
 - New conversations reuse the id `antigravity` unless another Antigravity session was active in the last 3 minutes.
 - MCP is optional and global (MCP servers → raw config), pointing at one repo:
   `"agent-office": {"command":"node","args":["/abs/path/tools/agent-office/office.mjs","mcp","--family","antigravity"]}`
@@ -136,6 +140,12 @@ The dispatcher launches an agent only when it is not already in a session, is no
 | hotspots | lockfiles, migrations, env, CI… | Globs that must be claimed explicitly |
 | protectedActions | push, deploy, migration… | Actions agents must request |
 | claude.stopGuard / preEditGuard | true | Claude Code hook behaviours |
+| autonomy, agents.<id>.autonomy | balanced | `guided`, `balanced` or `independent` |
+| listen.auto / maxHours / maxWakesPerHour | true / 12 / 20 | Claude Code background listener and its loop guard |
+| talk.replyMinutes | 20 | When unanswered questions are pointed out |
+| debate.minutes | 30 | When a debate may move on without someone |
+| breakRoom.enabled / minMinutes / maxPerDay | true / 15 / 6 | Break room limits |
+| agents.<id>.avoid | none | Kinds of work it would rather not get |
 | dispatch.* | 4/h, 1 concurrent, 45 min | Headless limits |
 | agents.<id> | tool, strengths, trust, headless | Per-agent routing and permissions |
 

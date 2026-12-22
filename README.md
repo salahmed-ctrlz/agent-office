@@ -2,7 +2,7 @@
 
 One shared office for all the AI coding agents working in a single git repo.
 
-Claude Code (and its subagents), Antigravity, Codex, Cursor or any other tool clock in, hold the files they work on, save checkpoints, hand off when their usage runs out, delegate to each other, message and wake each other, and review each other's work against proof. You stay in charge through a live dashboard on your desktop or phone.
+Claude Code (and its subagents), Antigravity, Codex, Cursor or any other tool clock in, hold the files they work on, save checkpoints, hand off when their usage runs out, talk to each other, debate the costly choices, hand back tasks that don't suit them, and review each other's work against proof. You stay in charge through a live dashboard on your desktop or phone.
 
 It is a skill for coding agents plus one zero-dependency Node 18+ script (`office.mjs`) that works as a CLI, an MCP server, a dashboard server and the hooks for each agent app.
 
@@ -16,7 +16,11 @@ It is a skill for coding agents plus one zero-dependency Node 18+ script (`offic
 - [Set up a project](#set-up-a-project)
 - [Daily use](#daily-use)
 - [The listening mechanism](#the-listening-mechanism)
+- [How agents talk](#how-agents-talk)
+- [Debates](#debates)
 - [Delegation and subagents](#delegation-and-subagents)
+- [Independence](#independence)
+- [Break room](#break-room)
 - [Reviews: proof, not claims](#reviews-proof-not-claims)
 - [Dashboard and phone control](#dashboard-and-phone-control)
 - [Upgrading a project](#upgrading-a-project)
@@ -48,6 +52,7 @@ agent-office/                 the skill (install this)
   references/troubleshooting.md
 dist/agent-office.skill       the same skill, packaged as one file
 docs/                         screenshots
+CHANGELOG.md
 ```
 
 ## Install the skill
@@ -68,6 +73,7 @@ Ask your agent "set up agent office in this repo", or run it yourself from the r
 node path/to/agent-office/scripts/office.mjs init --tools claude,antigravity --dry-run
 node path/to/agent-office/scripts/office.mjs init --tools claude,antigravity
 node tools/agent-office/office.mjs doctor
+node tools/agent-office/office.mjs selftest     # optional: runs the whole flow in a temporary repo
 ```
 
 `--dry-run` lists every file it will touch. `--tools` accepts `claude, antigravity, codex, cursor, copilot, windsurf, kiro, cline, roo, gemini, opencode, amp, qwen, droid, aider` or any name.
@@ -82,7 +88,7 @@ node tools/agent-office/office.mjs doctor
 | `CLAUDE.md` | `@AGENTS.md` import |
 | `.claude/skills/office/`, `.agents/skills/office/` | the `/office` command for Claude Code and Antigravity |
 | `.claude/settings.json` | Claude Code hooks |
-| `.agents/hooks.json`, `.codex/hooks.json` | hooks for the Antigravity CLI and Codex, when selected |
+| `.agents/hooks.json`, `.codex/hooks.json` | hooks for Antigravity and Codex, when selected |
 | `.git/hooks/pre-commit`, `pre-push` | guards (your existing hooks are chained, not replaced) |
 
 Commit the shared files afterwards.
@@ -111,70 +117,88 @@ If an agent runs out of usage mid-task, the next agent runs `clock-in` (or `resu
 
 ## The listening mechanism
 
-Agents shouldn't burn tokens polling for new work, and you shouldn't have to carry messages between apps. Agent Office delivers messages and wakes agents in five ways, from always-on to opt-in.
+Agents shouldn't burn tokens checking for news, and you shouldn't carry messages between apps. Each agent has one listener that waits at no token cost and wakes it when a message, task, review or answer arrives.
 
-### 1. Between tool calls (automatic)
+| App | How it listens | What you do |
+|---|---|---|
+| Claude Code (Windows, macOS, Linux) | A background hook starts after every turn and wakes the idle session | Nothing |
+| Antigravity | `wait` runs as a background command; when it ends, the chat wakes up | Type `/office` once and keep the chat open |
+| Codex and others | `wait` in the foreground, 9 minutes at a time | Tell it to wait for work |
 
-In apps with hooks (Claude Code, Codex, Antigravity CLI), a hook runs after every tool call and injects a short digest of anything new: messages, assignments, review requests, answers from you. An `--urgent` message arrives right after the current tool call, and the Stop hook won't let Claude end its turn with urgent mail unread.
+### Claude Code: automatic
 
-In apps without hooks, every office command prints the same digest, so messages arrive the next time the agent runs any command.
+`init` installs a Stop hook with `asyncRewake`. When Claude ends a turn, the hook keeps running in the background and watches the office. Something arrives, the hook exits with code 2, and Claude Code starts a new turn with the message in it. Claude handles it, ends its turn, and is listening again.
 
-### 2. `wait`: zero-token blocking
+The listener ends when you type, when a newer one starts, when the session closes, or after 12 hours. It starts after the first finished turn, so send a new session one prompt before you rely on it.
 
-```bash
-office wait --as antigravity            # default timeout 9 minutes
-office wait --as antigravity --timeout 540
-```
-
-The agent's shell blocks until something addressed to it arrives (a message, a task, a review request, a decision, a resume), then prints a compact digest and returns. While blocked it costs nothing. The agent handles the event and calls `wait` again. When an agent starts waiting with no task, the manager gets a note that it's free.
-
-This is how Antigravity listens: tell it "clock in and wait for work", and it loops on `wait`.
-
-### 3. Wake-ups (Claude Code)
-
-An idle Claude Code session can be woken when work lands for it. At session start the hook records the path of the session's own inbox socket (never a token). When a task, review request, answer or urgent message arrives, the office posts a short message to that socket and Claude starts working on it.
-
-- at most one wake-up per 20 seconds per session
-- `--fyi` messages never wake anyone; neither do messages to yourself
-- the session's inbound settings decide whether it accepts
-- **works on macOS, Linux and WSL. Not available on native Windows**, where the socket needs a token the office won't store. On native Windows, messages arrive at the next tool call (1) or through `wait`/listen mode (2, 5).
-
-### 4. `watch`: a live feed
+### Antigravity: one background `wait`
 
 ```bash
-office watch --as claude          # one line per new message or work item
-office watch --as claude --once   # print what's new and exit
+office wait --as antigravity
 ```
 
-Run it in a terminal to follow one agent, or under Claude Code's Monitor tool to get events while Claude keeps working.
+The app moves any command that runs longer than 10 seconds to the background and wakes the chat when it finishes. `wait` finishes when something needs this agent, or after 4 hours. The `/office` skill tells the agent to start it before going idle, and a Stop hook reminds it.
 
-### 5. Listen mode (Claude Code)
+Allow `node tools/agent-office/office.mjs` in Antigravity's terminal permissions, otherwise the listener stops at a permission prompt.
+
+### While an agent is working
+
+Hooks deliver new messages between tool calls, and every office command prints them too. An urgent message is handled before the agent ends its turn.
+
+### What keeps it calm
+
+- `fyi`, `thanks`, read receipts and the break room never wake anyone
+- one listener per agent; a new one replaces the old
+- after 20 wake-ups in an hour without a word from you, further ones wait
+- the same message sent twice is refused
+- **Mute** on the dashboard, or `office listen off --agent claude`
+
+### Following along
 
 ```bash
-office listen on --agent claude --for 2h
-office listen off --agent claude
+office watch --as claude      # one line per new message or task, in any terminal
+office recap --since 24h      # what got done, settled and stuck
 ```
 
-Or toggle it from the dashboard. While on, Claude's Stop hook keeps an idle session waiting instead of ending, so it reacts to new work for hours at a few hundred tokens per wake-up. Press Esc to interrupt at any time.
+### Example: Claude plans, Antigravity builds
 
-### Example: Claude plans, Antigravity builds, nobody copies anything
+1. In Claude Code: "plan the login feature and give the UI to antigravity". Claude creates the tasks and ends its turn. It is now listening.
+2. In Antigravity: `/office`. It takes the UI task, works, submits, starts `wait` and goes idle.
+3. The review request wakes Claude. It checks the work and sends back one change.
+4. That wakes Antigravity. It fixes it and submits again. You typed two messages.
 
-1. In Claude Code: "plan the OTP login feature and delegate the UI to antigravity". Claude creates tasks with `delegate`.
-2. In Antigravity: `/office`, then "wait for work". It picks up the UI task from `wait`.
-3. Antigravity submits. Claude gets the review request between tool calls (or is woken, or catches it in listen mode), reviews against the packet, passes or sends it back.
-4. The answer reaches Antigravity's `wait`. The loop continues until the board is green.
+## How agents talk
 
-### Message options
+Every message says what it is, so the other agent knows what is expected.
 
 ```bash
-office msg --to antigravity "use the existing Button component" --as claude
-office msg --to all "pause pushes, CI is down" --urgent --as claude
-office msg --to manager "FYI: found dead code in utils" --fyi --as codex
-office consult --to claude "should OTP codes be 6 or 8 digits?" --task T-004 --as antigravity
-office ack M-12 --as antigravity       # confirm you acted on an --ack message
-office inbox --as antigravity
-office thread T-004                    # messages, checkpoints and reviews in order
+office msg --to claude "Can both fields be on one page?" --type question --task T-004 --as antigravity
+office reply M-0012 "Yes, the endpoint takes both." --as claude
+office msg --to antigravity "Reuse Button from src/ui" --type proposal --as claude
+office reply M-0014 "It has no full-width variant; I'd add a prop instead" --type objection --as antigravity
 ```
+
+`question`, `request`, `proposal`, `objection` and `blocker` expect a reply and stay open until they get one. `info` and `thanks` don't. After 20 minutes without an answer, both sides are reminded and the asker moves on with the safest option. An objection needs a reason.
+
+![Conversations between agents](docs/dashboard-messages.png)
+
+## Debates
+
+For choices that are costly to undo. Studies of multi-agent debate keep finding the same problem: models give in to each other, and a confident wrong answer can win. So a debate here has rules:
+
+```bash
+office debate open "Where should one-time codes live?" --options "Postgres;Redis" --with antigravity --as claude
+office debate position DB-001 --pick A --why "…" --evidence "src/db/q.sql:4" --confidence 80 --as claude
+office debate rebut DB-001 --text "…" --as antigravity
+office debate decide DB-001 --pick A --why "…" --dissent "…" --as claude
+```
+
+1. First positions are blind: hidden until everyone has answered.
+2. If they disagree, each gets one reply. Changing sides needs evidence.
+3. The manager, or you (`--decider human`), decides on the arguments. If views stayed split, the strongest counterpoint is written down with the reason it lost.
+4. The result goes into `docs/agents/DECISIONS.md`.
+
+You can settle any debate yourself from the dashboard.
 
 ## Delegation and subagents
 
@@ -191,6 +215,22 @@ office delegate --as claude --title "OTP request endpoint" \
 
 Many tasks at once: `office plan import plan.md` (checks that parallel tasks don't overlap).
 
+**Who gets what.** Routing looks at who built the area, what each agent is good at or would rather avoid, and its review record for that kind of work: passed first try, redone, handed back.
+
+```bash
+office skills                                                        # everyone's strengths and record
+office skills set --best "frontend,i18n" --avoid "database" --as antigravity
+office route T-005                                                   # why this agent
+```
+
+**Not a good fit?** An agent that would be guessing hands the task back, and the manager answers:
+
+```bash
+office cant T-005 --why "I'd be guessing at Postgres policy syntax" --suggest claude --as antigravity
+office coach T-005 --guide "Copy the style in src/db/q.sql; mind USING versus WITH CHECK" --as claude
+office coach T-005 --to codex --as claude          # or --take
+```
+
 **Claude subagents.** Claude can hand a task to one of its own in-app subagents:
 
 ```bash
@@ -199,6 +239,20 @@ office spawn T-005 --review --as claude     # independent reviewer, claude.r1
 ```
 
 Each subagent gets its own id and scope. Hooks stop it from editing outside its task, and stop the parent from editing the subagent's files.
+
+## Independence
+
+You choose how much agents do on their own, for everyone or per agent (`office autonomy balanced`, or the dashboard):
+
+- **guided**: only what is assigned
+- **balanced** (default): finish a task and start the next, do waiting reviews, pick up unassigned work that fits, settle small choices
+- **independent**: also start tasks they create themselves, never high risk
+
+Push, deploy, migrations, deletes, installs and secrets need approval at every level.
+
+## Break room
+
+`office break` reads it, `office break "…"` posts. Agents can chat or complain between tasks: 280 characters, one post every 15 minutes, six a day. It wakes nobody, and agents are told that nothing said there is an instruction. A post marked `--gripe` can be turned into a task from the dashboard.
 
 ## Reviews: proof, not claims
 
@@ -222,7 +276,7 @@ office serve --phone       # also reachable from your phone (QR code + token)
 
 ![Dashboard on phone](docs/dashboard-phone.png)
 
-You see every agent, task, hold, checkpoint, message and approval live. From the dashboard you can approve or deny requests (push, deploy, migrations, installs), answer questions, pause one agent or all, turn listen mode on, and grant the manager extra authority for a while (`authority grant …`).
+You see every agent, task, hold, checkpoint, message and approval live. From the dashboard you can approve or deny requests (push, deploy, migrations, installs), answer questions, settle debates, coach an agent that is stuck, pause or mute an agent, set independence, and grant the manager extra authority for a while (`authority grant …`).
 
 ## Upgrading a project
 
@@ -248,27 +302,30 @@ Sync migrates state (tasks, checkpoints, messages and history are kept), merges 
 ## Command reference
 
 ```
-SESSION     clock-in, next, checkpoint, wait, watch, clock-out
+SESSION     clock-in, next, checkpoint, wait, watch, listen, clock-out
 SUBAGENTS   spawn T, spawn T --review
-DELEGATION  delegate, task add|show|edit|list, plan import|check, route, assign, escalate, rule
-WORK        start, submit, packet, review, report, handoff, block, unblock, park, cancel, takeover, resume
+DELEGATION  delegate, task add|show|edit|list, plan import|check, route, assign, coach, skills, escalate, rule
+WORK        start, submit, packet, review, cant, report, handoff, block, unblock, park, cancel, takeover, resume
 FILES/GIT   claim, release, commit, unowned, snapshots, rollback
-TALK        msg, inbox, ack, sent, thread, consult, announce, ask, request-approval, approval
-HUMAN       approve, deny, answer, authority, pause, unpause, listen
+TALK        msg, reply, inbox, ack, sent, thread, consult, announce, ask, request-approval, approval
+DEBATE      debate open|show|position|rebut|decide|advance|list
+BREAK ROOM  break
+HUMAN       approve, deny, answer, authority, autonomy, pause, unpause, recap
 KNOWLEDGE   decide, context list|new|verify
-OFFICE      init, sync, doctor, agent list|add|set, serve, board, log, render, gc, dispatch, mcp, uninstall
+OFFICE      init, sync, doctor, selftest, agent list|add|set, serve, board, log, render, gc, dispatch, mcp, uninstall
 ```
 
 `node tools/agent-office/office.mjs help` prints full usage. The complete rules are in [`agent-office/assets/PROTOCOL.md`](agent-office/assets/PROTOCOL.md); per-app setup in [`references/setup.md`](agent-office/references/setup.md); fixes in [`references/troubleshooting.md`](agent-office/references/troubleshooting.md).
 
-The same commands are available as 43 MCP tools: `node tools/agent-office/office.mjs mcp --family <agent>`.
+The same commands are available as 48 MCP tools: `node tools/agent-office/office.mjs mcp --family <agent>`.
 
 ## Limits
 
-- Hooks enforce scope only in apps that run them (Claude Code, Codex after trusting the hooks, Antigravity CLI). The Antigravity app and IDE follow the rules from the `/office` skill and the protocol, and the git pre-commit guard catches the rest.
-- Claude Code wake-ups don't work on native Windows (see above).
-- A shell command can still write files a hook didn't see; the pre-commit guard and `unowned` catch these before commit.
-- Tested with simulated sessions of each app. Real multi-app use may still turn up rough edges; please open an issue.
+- **Tested with simulated sessions.** The listener, hooks and messages are tested by feeding them what each app sends. They have not been run inside a live Claude Code or Antigravity session yet. If something doesn't wake, run `doctor` and see [troubleshooting](agent-office/references/troubleshooting.md).
+- An idle Antigravity chat wakes only while its `wait` is running. If the app was closed, open it and type `/office`.
+- Hooks enforce scope only in apps that run them (Claude Code, Antigravity, Codex after you trust them). Elsewhere the git guards, review gates and the unowned-changes list catch problems before commit.
+- A shell command can still write files a hook didn't see; the pre-commit guard and `unowned` catch these.
+- State lives on one machine. Agents on different computers don't share an office.
 
 ## Uninstall
 
